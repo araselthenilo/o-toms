@@ -22,11 +22,15 @@
             <h1>{{ $awaiting ? 'Lakukan Pembayaran Melalui QR Code Ini' : 'Detail Pesanan' }}</h1>
             @if ($awaiting)
                 <p class="ola-qris-description">Pindai menggunakan aplikasi bank atau dompet digital yang mendukung QRIS.</p>
-                <div class="ola-qris-code">
-                    @if ($qrisPath)
-                        <img src="{{ asset($qrisPath) }}" alt="Kode pembayaran QRIS Ola Toast">
-                    @elseif ($demo)
-                        <img src="{{ asset('ola-toast/qris-preview.svg') }}" alt="Contoh kode QRIS untuk simulasi" width="246" height="246">
+                <div class="ola-qris-code bg-white p-3 rounded-xl inline-flex items-center justify-center">
+                    @if ($qrisUrl)
+                        <img
+                            src="{{ $qrisUrl }}"
+                            alt="Kode pembayaran QRIS Ola Toast"
+                            class="block h-auto w-full max-w-[260px] object-contain"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                        >
+                        <p style="display: none;">Kode QRIS toko belum tersedia. Hubungi kasir untuk melanjutkan.</p>
                     @else
                         <p>Kode QRIS toko belum tersedia. Hubungi kasir untuk melanjutkan.</p>
                     @endif

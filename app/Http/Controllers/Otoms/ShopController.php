@@ -115,14 +115,15 @@ class ShopController extends Controller
     {
         abort_unless($order->customer_user_id === $request->user()->id, 404);
 
-        $qrisPath = config('otoms.qris_image');
+        $qrisUrl = (string) config('otoms.qris_image_url');
         $awaiting = $order->order_status === OrderStatus::AwaitingPayment;
 
         return view('otoms.order', [
             'order' => $order->load('items.toppings'),
-            'qrisPath' => $qrisPath,
+            'qrisUrl' => $qrisUrl,
+            'qrisPath' => $qrisUrl,
             'awaiting' => $awaiting,
-            'demo' => $awaiting && ! $qrisPath && app()->environment('local', 'testing'),
+            'demo' => false,
             'statusLabel' => $order->order_status->customerLabel(),
         ]);
     }

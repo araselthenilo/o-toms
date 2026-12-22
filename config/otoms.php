@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'qris_image' => env('OTOMS_QRIS_IMAGE'),
+    'qris_image_url' => env('OTOMS_QRIS_IMAGE_URL', '/images/qris/ola-toast-qris.png'),
     'showcase' => [
         'Honey Butter Toast' => [
             'description' => 'Roti tebal keemasan, butter lembut, dan manis madu yang pas.',
