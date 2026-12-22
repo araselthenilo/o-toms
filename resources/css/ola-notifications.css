@@ -1,0 +1,231 @@
+.ola-notifications .ola-cart-intro {
+    min-height: 0;
+}
+
+.ola-notifications .ola-cart-intro h1 {
+    max-width: 760px;
+    font-size: clamp(38px, 5.83vw, 84px);
+}
+
+.ola-notifications .ola-cart-intro h1 + p {
+    max-width: 570px;
+}
+
+.ola-notifications-count {
+    background: var(--ola-red);
+    color: var(--ola-cream);
+}
+
+.ola-notifications-panel {
+    padding: 0 clamp(12px, 1.67vw, 24px) 24px;
+    border: 1px solid var(--ola-border);
+    border-radius: 24px;
+    background: #f6e4cd;
+    box-shadow: 0 22px 60px #472c1b14;
+}
+
+.ola-notifications-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 24px;
+    min-height: 84px;
+    padding-block: 12px;
+}
+
+.ola-notifications-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ola-notifications-filter a {
+    display: grid;
+    min-width: 92px;
+    min-height: 40px;
+    place-items: center;
+    padding-inline: 18px;
+    border: 1px solid var(--ola-border);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ola-notifications-filter a:hover {
+    background: #fff8ed;
+}
+
+.ola-notifications-filter a[aria-current] {
+    border-color: var(--ola-brown);
+    background: var(--ola-brown);
+    color: var(--ola-cream);
+}
+
+.ola-notifications-mark-all,
+.ola-notification-link {
+    min-height: 36px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ola-notifications-mark-all {
+    color: var(--ola-red);
+}
+.ola-notifications-mark-all:disabled,
+.ola-notification-link:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+.ola-notifications-mark-all:hover:not(:disabled),
+.ola-notification-link:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.ola-notifications-list {
+    display: grid;
+    gap: 12px;
+}
+
+.ola-notification {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(14px, 2.08vw, 30px);
+    min-height: 200px;
+    padding: clamp(18px, 1.94vw, 28px);
+    border: 1px solid #ebd9c3;
+    border-radius: 18px;
+    background: #fff8ed;
+}
+
+.ola-notification[data-unread='true'] {
+    border-color: #d98b78;
+    background: var(--ola-cream);
+}
+
+.ola-notification-icon {
+    display: grid;
+    width: clamp(52px, 7.78vw, 112px);
+    aspect-ratio: 1;
+    place-content: center;
+    border-radius: 50%;
+    background: var(--ola-gold);
+    font-size: clamp(16px, 1.53vw, 22px);
+    font-weight: 700;
+}
+
+.ola-notification[data-category='account'] .ola-notification-icon {
+    background: var(--ola-muted);
+    color: var(--ola-cream);
+}
+
+.ola-notification[data-category='promo'] .ola-notification-icon {
+    background: var(--ola-red);
+    color: var(--ola-cream);
+    font-size: clamp(20px, 2.5vw, 36px);
+}
+
+.ola-notification-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px 14px;
+    padding-inline-end: clamp(24px, 2.22vw, 32px);
+}
+
+.ola-notification-meta .ola-eyebrow {
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+.ola-notification-meta time {
+    color: var(--ola-muted);
+    font-size: 12px;
+}
+.ola-notification h2 {
+    margin-top: 11px;
+    font-size: clamp(18px, 1.67vw, 24px);
+    font-weight: 700;
+}
+.ola-notification-content > p {
+    max-width: 800px;
+    margin-top: 9px;
+    color: var(--ola-muted);
+    font-size: 15px;
+    line-height: 1.5;
+}
+.ola-notification-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    text-align: left;
+}
+
+.ola-notification-mark {
+    position: absolute;
+    top: 12px;
+    right: 10px;
+}
+.ola-notification-mark button {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-content: center;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.ola-notification-mark button::before {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ola-red);
+    content: '';
+}
+.ola-notification-mark button:hover {
+    background: #b8423212;
+}
+.ola-notification-mark button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+.ola-notifications-empty {
+    padding: 32px 18px;
+    border-radius: 18px;
+    background: #fff8ed;
+    color: var(--ola-muted);
+    text-align: center;
+}
+
+@media (max-width: 540px) {
+    .ola-notifications .ola-cart-intro h1 {
+        font-size: clamp(29px, 7.4vw, 40px);
+    }
+    .ola-notifications-count {
+        width: clamp(70px, 21vw, 88px);
+        font-size: 10px;
+    }
+    .ola-notifications-filter {
+        gap: 6px;
+    }
+    .ola-notifications-filter a {
+        min-width: 0;
+        padding-inline: 11px;
+    }
+    .ola-notification {
+        align-items: start;
+        min-height: 0;
+        gap: 10px;
+        padding: 14px 12px;
+    }
+    .ola-notification-meta {
+        padding-inline-end: 30px;
+    }
+    .ola-notification-mark {
+        top: 5px;
+        right: 4px;
+    }
+}

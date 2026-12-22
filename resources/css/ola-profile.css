@@ -1,0 +1,200 @@
+.ola-profile .ola-cart-intro h1 + p {
+    max-width: 580px;
+}
+.ola-profile .ola-profile-id {
+    background: var(--ola-red);
+    color: var(--ola-cream);
+}
+.ola-profile-id strong {
+    font-size: clamp(21px, 3.2vw, 46px);
+}
+.ola-profile-card,
+.ola-profile-security {
+    width: min(100%, 1000px);
+    margin-inline: auto;
+    border: 1px solid var(--ola-border);
+}
+.ola-profile-card {
+    padding: clamp(20px, 4vw, 44px);
+    border-radius: 26px;
+    background: #f6e4cd;
+    box-shadow: 0 22px 30px #472c1b14;
+}
+.ola-profile-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(16px, 2.1vw, 30px);
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--ola-border);
+}
+.ola-profile-avatar {
+    position: relative;
+    width: 208.737px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+}
+.ola-profile-avatar:not(.ola-profile-avatar--custom)::after {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 4px 4px #0004;
+    pointer-events: none;
+    content: '';
+}
+.ola-profile-avatar img {
+    display: block;
+    max-width: 100%;
+}
+.ola-profile-avatar--custom {
+    border-radius: 50%;
+}
+.ola-profile-avatar--custom img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.ola-profile-identity h2 {
+    font-size: clamp(21px, 2.08vw, 30px);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.ola-profile-identity p {
+    margin-top: 8px;
+    color: var(--ola-muted);
+    font-size: 14px;
+}
+.ola-profile-upload {
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+}
+.ola-profile-photo-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding-inline: 19px;
+    border: 1px solid var(--ola-border);
+    border-radius: 999px;
+    background: #fff8ed;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ola-profile-photo-button:focus-within {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.ola-profile-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 18px;
+    padding-top: 36px;
+}
+.ola-profile-fields > div {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+}
+.ola-profile-fields label {
+    padding-inline-start: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 18px;
+}
+.ola-profile-fields input {
+    min-height: 66px;
+    width: 100%;
+    padding-inline: 18px;
+    border: 1px solid var(--ola-border);
+    border-radius: 13px;
+    background: #fff8ed;
+    color: var(--ola-brown);
+    font:
+        400 15px/1.5 'DM Sans',
+        sans-serif;
+    box-shadow: none;
+}
+.ola-profile-wide {
+    grid-column: 1 / -1;
+}
+.ola-profile-fields .ola-profile-save {
+    min-height: 70px;
+    align-content: end;
+    justify-items: start;
+}
+.ola-toast .ola-profile-save .ola-button {
+    justify-content: center;
+    min-width: 190px;
+    min-height: 50px;
+    font-size: 13px;
+}
+.ola-profile-verification p {
+    font-size: 14px;
+    color: var(--ola-muted);
+}
+.ola-profile-verification button {
+    color: var(--ola-red);
+    text-decoration: underline;
+}
+
+.ola-profile-security {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 160px;
+    margin-top: 28px;
+    padding: 28px 36px;
+    border-radius: 22px;
+    background: var(--ola-cream);
+}
+.ola-profile-security h2 {
+    margin-top: 8px;
+    font-size: 24px;
+    font-weight: 700;
+}
+.ola-profile-security h2 + p {
+    margin-top: 7px;
+    color: var(--ola-muted);
+    font-size: 14px;
+}
+.ola-toast .ola-profile-logout {
+    min-width: 150px;
+    min-height: 48px;
+    border: 1px solid var(--ola-red);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ola-red);
+    font-size: 12px;
+    font-weight: 700;
+}
+.ola-toast .ola-profile-logout:hover {
+    background: #b8423212;
+}
+
+@media (max-width: 660px) {
+    .ola-profile-identity {
+        grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+        padding-bottom: 24px;
+    }
+    .ola-profile-upload {
+        grid-column: 1 / -1;
+        justify-items: start;
+    }
+    .ola-profile-fields {
+        grid-template-columns: 1fr;
+        padding-top: 28px;
+    }
+    .ola-profile-fields input {
+        min-height: 52px;
+    }
+    .ola-profile-security {
+        align-items: start;
+        flex-direction: column;
+        padding: 22px;
+    }
+}

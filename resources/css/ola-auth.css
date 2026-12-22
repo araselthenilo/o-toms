@@ -1,0 +1,297 @@
+.ola-auth-container {
+    width: min(calc(100% - 2 * clamp(20px, 5.83vw, 84px)), 1272px);
+    margin-inline: auto;
+}
+
+.ola-auth-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--ola-border);
+}
+
+.ola-auth-header .ola-wordmark {
+    font-size: clamp(36px, 3.33vw, 48px);
+    line-height: 1.25;
+}
+.ola-auth-tagline {
+    margin-top: 3px;
+    color: var(--ola-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+.ola-auth-back {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 25px 46px 0 0;
+    font-size: 15px;
+    font-weight: 500;
+}
+.ola-auth-back:hover,
+.ola-sign-in-help:hover {
+    text-decoration: underline;
+}
+
+.ola-auth-main {
+    display: grid;
+    grid-template-columns: minmax(0, 606fr) minmax(0, 590fr);
+    align-items: center;
+    gap: clamp(36px, 5.28vw, 76px);
+    min-height: 741px;
+    padding-block: 48px 10px;
+}
+
+.ola-auth-visual {
+    padding: clamp(10px, 1.12vw, 16px);
+    border-radius: 28px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--ola-stripe) 0 24px,
+        var(--ola-brown) 24px 48px
+    );
+}
+
+.ola-auth-visual > div {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    aspect-ratio: 574 / 548;
+    border-radius: 20px;
+    background: #fbecd4;
+}
+.ola-auth-visual img {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.ola-auth-visual-title {
+    position: absolute;
+    inset: 4.2% 4.4% auto;
+}
+.ola-auth-visual-title .ola-auth-tagline {
+    color: var(--ola-brown);
+    font-size: clamp(9px, 0.77vw, 11px);
+}
+.ola-auth-visual-title .ola-display {
+    margin-top: 14px;
+    color: var(--ola-red);
+    font-size: clamp(28px, 3.82vw, 55px);
+    line-height: 1.05;
+}
+.ola-auth-sticker {
+    position: absolute;
+    right: 7%;
+    bottom: 19%;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: var(--ola-gold);
+    font-size: clamp(8px, 0.77vw, 11px);
+    line-height: 1.28;
+    transform: rotate(9deg);
+}
+.ola-auth-sticker strong {
+    font-size: 1.18em;
+}
+.ola-auth-visual figcaption {
+    position: absolute;
+    inset: auto 4.5% 5.5%;
+    font-size: clamp(13px, 1.25vw, 18px);
+    font-weight: 500;
+}
+
+.ola-auth-panel {
+    padding-block: 0 16px;
+}
+.ola-auth-panel .ola-eyebrow {
+    font-size: 11px;
+    letter-spacing: 1.4px;
+}
+.ola-auth-panel h1 {
+    margin-block: 12px 10px;
+    font-size: clamp(33px, 3.33vw, 48px);
+    line-height: 1.25;
+}
+.ola-auth-intro,
+.ola-auth-hint {
+    color: var(--ola-muted);
+}
+.ola-auth-panel .ola-sign-in-form {
+    margin-top: 20px;
+    gap: 15px;
+}
+.ola-auth-panel .ola-sign-in-field {
+    gap: 6px;
+}
+.ola-auth-panel .ola-sign-in-field label {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+.ola-auth-panel .ola-sign-in-field input {
+    min-height: 56px;
+    width: 100%;
+    padding-inline: 17px;
+    border: 1px solid var(--ola-border);
+    border-radius: 10px;
+    background: #fffaf2;
+    color: var(--ola-brown);
+    font: inherit;
+    box-shadow: none;
+}
+.ola-auth-panel .ola-sign-in-field input::placeholder {
+    color: var(--ola-muted);
+    opacity: 1;
+}
+.ola-auth--register .ola-sign-in-field input {
+    min-height: 50px;
+}
+.ola-auth-input {
+    position: relative;
+}
+.ola-auth-input:has(button) input {
+    padding-inline-end: 60px;
+}
+.ola-auth-input button {
+    position: absolute;
+    inset: 0 12px 0 auto;
+    display: grid;
+    width: 42px;
+    place-items: center;
+}
+.ola-auth-panel .ola-sign-in-help {
+    justify-self: end;
+    margin: -5px 12px 2px 0;
+    font-size: 13px;
+    color: var(--ola-red);
+    text-decoration: none;
+}
+.ola-auth-panel .ola-sign-in-help:hover {
+    text-decoration: underline;
+}
+.ola-auth-status {
+    margin-top: 12px;
+    color: var(--ola-red);
+}
+.ola-auth-hint {
+    margin-top: 2px;
+    font-size: 12px;
+}
+
+.ola-auth-social {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px clamp(16px, 2.8vw, 40px);
+    margin-top: 8px;
+    color: var(--ola-muted);
+    font-size: 13px;
+}
+.ola-auth-social > div {
+    display: flex;
+    gap: 16px;
+}
+.ola-auth-social a,
+.ola-auth-social button {
+    display: grid;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    border: 1px solid var(--ola-border);
+    border-radius: 50%;
+    background: #fffaf2;
+}
+.ola-auth-social a:hover {
+    background: #f6e4cd;
+}
+
+.ola-auth-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 24px;
+}
+.ola-auth--register .ola-auth-actions {
+    margin-top: 10px;
+}
+.ola-auth-switch,
+.ola-toast .ola-auth-submit {
+    position: relative;
+    display: grid;
+    min-height: 58px;
+    place-items: center;
+    border: 1px solid var(--ola-brown);
+    border-radius: 29px;
+    font-weight: 700;
+}
+.ola-auth-switch {
+    flex: 0 1 180px;
+    padding: 6px 15px;
+}
+.ola-auth-switch:hover {
+    background: #f6e4cd;
+}
+.ola-auth .ola-auth-actions .ola-auth-submit {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 58px;
+    place-items: center;
+    padding-inline: 40px;
+}
+.ola-auth-submit img {
+    position: absolute;
+    right: clamp(12px, 2.1vw, 28px);
+}
+.ola-auth-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 25px 62px;
+    border-top: 1px solid var(--ola-border);
+    color: var(--ola-muted);
+    font-size: 12px;
+}
+.ola-auth-footer > span > span {
+    margin-inline: 9px;
+}
+
+@media (max-width: 900px) {
+    .ola-auth-header {
+        padding-block: 32px 24px;
+    }
+    .ola-auth-back {
+        padding: 15px 0 0;
+    }
+    .ola-auth-main {
+        gap: 24px;
+        min-height: 0;
+        padding-block: 38px;
+    }
+}
+
+@media (max-width: 700px) {
+    .ola-auth-main {
+        grid-template-columns: 1fr;
+    }
+    .ola-auth-panel {
+        grid-row: 1;
+    }
+    .ola-auth-visual {
+        width: min(100%, 480px);
+        justify-self: center;
+    }
+    .ola-auth-social > div {
+        gap: 10px;
+    }
+    .ola-auth-footer {
+        padding-bottom: 32px;
+    }
+}

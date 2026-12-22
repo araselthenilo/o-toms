@@ -1,0 +1,1074 @@
+.ola-toast {
+    --ola-cream: #fff2e1;
+    --ola-brown: #472c1b;
+    --ola-stripe: #51321d;
+    --ola-red: #b84232;
+    --ola-gold: #f4d678;
+    --ola-muted: #80634c;
+    --ola-border: #d8bfa4;
+    --ola-side: clamp(20px, 5.56vw, 80px);
+    --ola-display-font: 'Anton', 'Arial Narrow', sans-serif;
+    --ola-wordmark-font: 'Bricolage Grotesque', 'DM Sans', sans-serif;
+
+    min-height: 100vh;
+    background: var(--ola-cream);
+    color: var(--ola-brown);
+    font:
+        400 16px/1.4 'DM Sans',
+        sans-serif;
+}
+.ola-toast :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+.ola-container {
+    width: min(calc(100% - 2 * var(--ola-side)), 1280px);
+    margin-inline: auto;
+}
+.ola-toast section[id],
+.ola-site-footer {
+    scroll-margin-top: 20px;
+}
+.ola-display {
+    font-family: var(--ola-display-font);
+    font-weight: 400;
+    font-size: clamp(44px, 4.45vw, 64px);
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+.ola-eyebrow {
+    color: var(--ola-red);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+.ola-section-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 37.35%);
+    align-items: center;
+    gap: 32px;
+}
+.ola-section-heading h2 {
+    margin-top: 16px;
+}
+.ola-section-intro {
+    color: var(--ola-muted);
+    font-size: 19px;
+}
+
+/* Shared site navigation and pill controls */
+.ola-site-header {
+    display: grid;
+    grid-template-columns: minmax(130px, 21.5%) minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 120px;
+    border-bottom: 1px solid var(--ola-border);
+}
+.ola-wordmark {
+    width: max-content;
+    font: 800 42px/1.35 var(--ola-wordmark-font);
+    letter-spacing: -0.05em;
+    font-variation-settings:
+        'opsz' 14,
+        'wdth' 100;
+}
+.ola-site-nav,
+.ola-site-actions {
+    display: flex;
+    align-items: center;
+}
+.ola-site-nav {
+    gap: clamp(12px, 2.7vw, 39px);
+    padding-inline-end: 10px;
+    font-size: 15px;
+    font-weight: 500;
+}
+.ola-site-nav a {
+    position: relative;
+    white-space: nowrap;
+}
+.ola-site-nav a[aria-current='page']::after {
+    position: absolute;
+    inset: auto 0 -10px;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--ola-red);
+    content: '';
+}
+.ola-site-nav a:hover,
+.ola-footer-links a:hover,
+.ola-footer-bottom a:hover {
+    text-decoration: underline;
+}
+.ola-site-actions {
+    gap: clamp(8px, 1vw, 14px);
+}
+.ola-toast .ola-icon-button {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ola-brown);
+}
+.ola-toast .ola-icon-button:hover {
+    background: #f3e1cd;
+}
+.ola-toast .ola-button {
+    display: inline-flex;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 54px;
+    max-width: 100%;
+    border-radius: 999px;
+    background: var(--ola-brown);
+    padding: 0 24px;
+    color: var(--ola-cream);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: none;
+}
+.ola-toast .ola-button:hover {
+    background: var(--ola-stripe);
+}
+.ola-toast .ola-account {
+    width: clamp(126px, 14.86vw, 214px);
+    margin-inline-start: clamp(8px, 1.8vw, 26px);
+}
+
+/* Hero and story */
+.ola-hero {
+    padding-block: 8px 3px;
+}
+.ola-hero-border {
+    width: min(calc(100% - 2 * max(12px, var(--ola-side) / 2)), 1360px);
+    margin-inline: auto;
+    padding: 16px;
+    border-radius: 28px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--ola-stripe) 0 32px,
+        var(--ola-brown) 32px 64px
+    );
+}
+.ola-hero-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 600fr) minmax(0, 576fr);
+    gap: clamp(22px, 3.9vw, 56px);
+    align-items: start;
+    padding: 42px clamp(24px, 3.33vw, 48px);
+    border-radius: 20px;
+    background: var(--ola-cream);
+}
+.ola-hero-panel .ola-eyebrow {
+    letter-spacing: 2px;
+}
+.ola-hero-panel h1 {
+    margin-top: 23px;
+    font-size: clamp(44px, 6.666vw, 96px);
+}
+.ola-hero-panel h1 span {
+    color: var(--ola-red);
+}
+.ola-hero-description {
+    margin: 31px 0 0 2px;
+    color: var(--ola-muted);
+    font-size: 19px;
+    line-height: 1.35;
+}
+.ola-toast .ola-hero-action {
+    width: 260px;
+    margin-top: 51px;
+}
+.ola-hero-detail,
+.ola-about-story .ola-about-detail {
+    margin-top: 36px;
+    color: var(--ola-brown);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.ola-hero-photo {
+    position: relative;
+    margin: 0;
+}
+.ola-hero-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 576 / 504;
+    border-radius: 20px;
+    object-fit: cover;
+}
+.ola-hero-photo figcaption {
+    position: absolute;
+    right: 6%;
+    bottom: 3%;
+    display: grid;
+    place-content: center;
+    width: clamp(91px, 10vw, 139px);
+    min-height: clamp(65px, 7vw, 94px);
+    border-radius: 999px;
+    background: var(--ola-gold);
+    font: 800 clamp(16px, 1.6vw, 23px)/1.2 var(--ola-wordmark-font);
+    transform: rotate(8deg);
+}
+.ola-hero-ribbon {
+    overflow: hidden;
+    margin: 14px auto 7px;
+    width: min(calc(100% - 2 * var(--ola-side)), 1140px);
+    color: var(--ola-red);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    word-spacing: 0.35em;
+    text-transform: uppercase;
+}
+.ola-about {
+    display: grid;
+    grid-template-columns: minmax(0, 504fr) minmax(0, 696fr);
+    gap: clamp(28px, 5.56vw, 80px);
+    min-height: 650px;
+    padding-block: 92px 84px;
+    align-items: start;
+}
+.ola-about > img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 504 / 452;
+    border-radius: 24px;
+    object-fit: cover;
+}
+.ola-about-story {
+    max-width: 608px;
+    padding-top: 8px;
+}
+.ola-about-story .ola-section-heading {
+    display: block;
+}
+.ola-about-story .ola-display {
+    font-size: clamp(39px, 4.17vw, 60px);
+    line-height: 1.12;
+}
+.ola-about-story > p {
+    margin-top: 24px;
+    color: var(--ola-muted);
+    font-size: 19px;
+    line-height: 1.35;
+}
+.ola-about-story > p + p {
+    margin-top: 34px;
+    font-size: 18px;
+}
+.ola-about-story .ola-about-detail {
+    border-top: 1px solid var(--ola-border);
+    margin-top: 34px;
+    padding-top: 20px;
+}
+
+/* Product card, filter and carousel */
+.ola-products {
+    min-height: 1010px;
+    padding-block: 42px 54px;
+}
+.ola-product-filters,
+.ola-carousel-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.ola-product-filters {
+    margin: 27px 0 26px;
+}
+.ola-product-filters > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.ola-product-filters > p {
+    color: var(--ola-muted);
+    font-size: 12px;
+    padding-inline-end: 67px;
+}
+.ola-toast .ola-filter {
+    min-height: 42px;
+    min-width: 112px;
+    padding-inline: 22px;
+    border: 1px solid var(--ola-border);
+    border-radius: 21px;
+    background: transparent;
+    color: var(--ola-brown);
+    font-weight: 700;
+    box-shadow: none;
+}
+.ola-filter:first-child {
+    min-width: 152px;
+}
+.ola-toast .ola-filter[aria-pressed='true'] {
+    background: var(--ola-brown);
+    color: var(--ola-cream);
+}
+.ola-toast .ola-filter[aria-pressed='false']:hover {
+    background: #f3e1cd;
+}
+.ola-product-track {
+    --ola-card-width: min(360px, calc(100% - 38px));
+    --ola-card-gap: 24px;
+    display: flex;
+    gap: var(--ola-card-gap);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+.ola-product-track::after {
+    flex: 0 0 max(0px, calc(100% - var(--ola-card-width) - var(--ola-card-gap)));
+    content: '';
+}
+.ola-product-card {
+    display: flex;
+    flex: 0 0 var(--ola-card-width);
+    flex-direction: column;
+    min-height: 560px;
+    border-radius: 20px;
+    background: #f6e4cd;
+    padding: 16px;
+    scroll-snap-align: start;
+}
+.ola-product-photo {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    aspect-ratio: 328 / 290;
+    border-radius: 12px;
+    background: var(--ola-cream);
+}
+.ola-product-photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.ola-product-photo-empty {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    color: var(--ola-muted);
+    font-size: 14px;
+}
+.ola-product-photo > span {
+    position: absolute;
+    inset: 15px auto auto 14px;
+    display: grid;
+    place-items: center start;
+    min-width: min(110px, calc(100% - 28px));
+    min-height: 30px;
+    max-width: calc(100% - 28px);
+    border-radius: 999px;
+    background: var(--ola-cream);
+    padding-inline: 14px;
+    color: var(--ola-red);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.ola-product-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 18px 8px 28px;
+}
+.ola-product-copy h3 {
+    font-size: 24px;
+    font-weight: 700;
+}
+.ola-product-copy > p {
+    margin-top: 15px;
+    color: var(--ola-muted);
+    font-size: 16px;
+}
+.ola-product-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 25px;
+}
+.ola-product-bottom strong {
+    font-size: 25px;
+}
+.ola-toast .ola-product-choose {
+    min-height: 44px;
+    min-width: 92px;
+    padding-inline: 18px;
+    font-size: 14px;
+}
+.ola-carousel-controls {
+    margin-top: 32px;
+}
+.ola-carousel-position,
+.ola-carousel-arrows {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.ola-carousel-position > span {
+    margin-left: 18px;
+    color: var(--ola-muted);
+    font-size: 14px;
+}
+.ola-carousel-dot {
+    display: grid;
+    place-items: center;
+    height: 32px;
+}
+.ola-carousel-dot::after {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--ola-border);
+    content: '';
+}
+.ola-carousel-dot[aria-current='true']::after {
+    width: 42px;
+    background: var(--ola-red);
+}
+.ola-carousel-arrows {
+    gap: 18px;
+}
+.ola-carousel-arrows p {
+    margin-right: 42px;
+    font-size: 14px;
+    font-weight: 700;
+}
+.ola-toast .ola-carousel-arrow {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    box-shadow: none;
+}
+.ola-toast .ola-carousel-arrow:first-of-type {
+    border-color: var(--ola-border);
+    background: transparent;
+}
+.ola-toast .ola-carousel-arrow:last-of-type {
+    background: var(--ola-brown);
+}
+.ola-toast .ola-carousel-arrow:disabled {
+    opacity: 1;
+}
+
+/* Services, testimonials and order prompt */
+.ola-services {
+    min-height: 890px;
+    padding-block: 62px 65px;
+    background: var(--ola-red);
+    color: var(--ola-cream);
+}
+.ola-services .ola-eyebrow,
+.ola-services-detail {
+    color: var(--ola-gold);
+}
+.ola-services .ola-section-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 31%);
+}
+.ola-services .ola-section-intro {
+    color: var(--ola-cream);
+    font-size: 18px;
+}
+.ola-services-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 470fr) minmax(0, 730fr);
+    gap: clamp(24px, 5.56vw, 80px);
+    margin-top: 31px;
+}
+.ola-services-grid > img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 470 / 490;
+    border-radius: 24px;
+    object-fit: cover;
+}
+.ola-services-grid > ol {
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 38px 48px;
+    max-width: 700px;
+    padding-top: 22px;
+}
+.ola-services-grid li {
+    min-height: 202px;
+    padding-bottom: 26px;
+    border-bottom: 1px solid #d98b78;
+}
+.ola-services-grid li > span {
+    color: var(--ola-gold);
+    font-size: 28px;
+    line-height: 1.4;
+}
+.ola-services-grid h3 {
+    margin-top: 16px;
+    font-size: 23px;
+    font-weight: 700;
+}
+.ola-services-grid li > p {
+    margin-top: 14px;
+    font-size: 17px;
+}
+.ola-services-detail {
+    margin-top: 47px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+.ola-reviews {
+    min-height: 1200px;
+    padding-block: 76px 78px;
+}
+.ola-reviews .ola-section-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 32.65%);
+}
+.ola-reviews .ola-section-intro {
+    font-size: 17px;
+}
+.ola-reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 50px;
+}
+.ola-review {
+    display: flex;
+    flex-direction: column;
+    min-height: 258px;
+    border-radius: 18px;
+    background: #f8e8d4;
+    padding: 23px 30px 26px;
+}
+.ola-review-highlight {
+    background: #f5debd;
+}
+.ola-review-rating {
+    color: var(--ola-red);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+.ola-review blockquote {
+    margin: 18px 0 22px;
+    font-size: 21px;
+}
+.ola-review figcaption {
+    display: grid;
+    grid-template-columns: minmax(0, 54%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--ola-border);
+}
+.ola-review figcaption > span {
+    color: var(--ola-muted);
+    font-size: 13px;
+}
+.ola-order-banner {
+    padding-block: 50px;
+}
+.ola-order-banner-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 330px);
+    gap: 32px;
+    min-height: 380px;
+    align-items: center;
+    border-radius: 28px;
+    background: var(--ola-gold);
+    padding: 32px 55px 32px 48px;
+}
+.ola-order-banner-panel .ola-display {
+    font-size: clamp(43px, 4.58vw, 66px);
+}
+.ola-order-banner-panel p {
+    margin-top: 20px;
+    font-size: 18px;
+}
+.ola-order-banner-panel .ola-button {
+    width: 280px;
+    margin-top: 48px;
+}
+.ola-order-banner-panel > img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 330 / 316;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* Contact and shared footer */
+.ola-site-footer {
+    min-height: 797px;
+    padding-block: 64px 30px;
+    background: var(--ola-brown);
+    color: var(--ola-cream);
+}
+.ola-site-footer .ola-eyebrow,
+.ola-footer-links h3,
+.ola-contact-note {
+    color: var(--ola-gold);
+}
+.ola-contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 39.65%);
+    align-items: start;
+    gap: 24px;
+    padding-bottom: 42px;
+    border-bottom: 1px solid #79583d;
+}
+.ola-contact-grid .ola-section-heading {
+    display: block;
+}
+.ola-contact-grid h2 {
+    margin-top: 19px;
+    font-size: clamp(47px, 5vw, 72px);
+}
+.ola-contact-intro {
+    margin-top: 32px;
+    font-size: 19px;
+}
+.ola-contact-card {
+    margin-top: 4px;
+    border-radius: 20px;
+    background: #573723;
+    padding: 24px 28px 22px;
+    font-style: normal;
+}
+.ola-contact-name {
+    font-size: 25px;
+    font-weight: 700;
+    margin-top: 13px;
+}
+.ola-contact-card dl {
+    margin-block: 18px 0;
+}
+.ola-contact-card dt {
+    color: #e2cdb5;
+    font-size: 13px;
+}
+.ola-contact-card dd {
+    margin-top: 4px;
+    font-size: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.ola-contact-card .ola-contact-phone {
+    font-size: 25px;
+}
+.ola-contact-card dd + dt {
+    margin-top: 14px;
+}
+.ola-contact-note {
+    margin-top: 30px;
+    font-size: 12px;
+}
+.ola-footer-links {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 30px;
+    font-size: 15px;
+}
+.ola-footer-links > div {
+    display: grid;
+    gap: 11px;
+    align-content: start;
+}
+.ola-footer-links h3 {
+    font-weight: 700;
+    margin: 0 0 6px;
+}
+.ola-footer-links a {
+    width: fit-content;
+}
+.ola-footer-brand,
+.ola-footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+.ola-footer-brand {
+    margin-top: 47px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #79583d;
+}
+.ola-footer-brand .ola-wordmark {
+    font-size: clamp(45px, 4.65vw, 67px);
+}
+.ola-footer-brand p {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-inline-end: 19%;
+}
+.ola-footer-bottom {
+    padding-top: 26px;
+    color: #e2cdb5;
+    font-size: 13px;
+}
+.ola-footer-bottom a {
+    color: var(--ola-cream);
+}
+
+/* Order history shares the storefront shell */
+.ola-order-history {
+    min-height: 420px;
+    padding-block: clamp(44px, 7vw, 96px);
+}
+.ola-order-history ul {
+    margin-top: 28px;
+    overflow: hidden;
+    border: 1px solid var(--ola-border);
+    border-radius: 18px;
+}
+.ola-order-history li + li {
+    border-top: 1px solid var(--ola-border);
+}
+.ola-order-history li a {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+}
+.ola-order-history li a:hover {
+    background: #f6e4cd;
+}
+.ola-order-history li strong {
+    overflow-wrap: anywhere;
+}
+.ola-empty-orders {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+    margin-top: 24px;
+    color: var(--ola-muted);
+}
+.ola-order-pagination {
+    display: flex;
+    gap: 24px;
+    margin-top: 24px;
+}
+.ola-order-pagination a {
+    text-decoration: underline;
+}
+
+@media (max-width: 1270px) {
+    .ola-site-header {
+        grid-template-columns: minmax(130px, 16%) minmax(0, 1fr) auto;
+    }
+    .ola-site-nav {
+        gap: clamp(12px, 1.9vw, 24px);
+    }
+    .ola-hero-description {
+        margin-top: 24px;
+    }
+    .ola-toast .ola-hero-action {
+        margin-top: 32px;
+    }
+    .ola-hero-detail {
+        margin-top: 22px;
+    }
+}
+@media (max-width: 990px) {
+    .ola-site-header {
+        grid-template-columns: 1fr auto;
+        min-height: 0;
+        padding-block: 12px 19px;
+        row-gap: 12px;
+    }
+    .ola-site-nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding: 0 2px 10px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    .ola-site-actions {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .ola-section-heading,
+    .ola-services .ola-section-heading,
+    .ola-reviews .ola-section-heading {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+    .ola-about,
+    .ola-products,
+    .ola-services,
+    .ola-reviews,
+    .ola-site-footer {
+        min-height: unset;
+        padding-block: 50px;
+    }
+    .ola-hero-panel {
+        align-items: center;
+    }
+    .ola-hero-panel h1 {
+        font-size: clamp(42px, 6vw, 65px);
+    }
+    .ola-about-story {
+        padding-top: 0;
+    }
+    .ola-services-grid > ol {
+        gap: 20px;
+        padding-top: 0;
+    }
+    .ola-services-grid li {
+        min-height: unset;
+    }
+    .ola-footer-brand p {
+        margin-inline-end: 0;
+    }
+}
+@media (max-width: 680px) {
+    .ola-site-header .ola-wordmark {
+        font-size: 31px;
+    }
+    .ola-site-nav {
+        flex-wrap: wrap;
+        gap: 12px 20px;
+        overflow: visible;
+        font-size: 14px;
+    }
+    .ola-site-actions {
+        gap: 2px;
+    }
+    .ola-toast .ola-account {
+        width: auto;
+        min-height: 44px;
+        margin-inline-start: 4px;
+        padding-inline: 14px;
+        font-size: 14px;
+    }
+    .ola-account > img {
+        display: none;
+    }
+    .ola-hero-border {
+        padding: 8px;
+        border-radius: 21px;
+    }
+    .ola-hero-panel {
+        grid-template-columns: 1fr;
+        padding: 24px 20px;
+        border-radius: 15px;
+    }
+    .ola-hero-panel h1 {
+        font-size: clamp(45px, 11vw, 70px);
+    }
+    .ola-hero-description {
+        margin-top: 18px;
+        font-size: 17px;
+    }
+    .ola-toast .ola-hero-action {
+        margin-top: 24px;
+    }
+    .ola-hero-photo img {
+        border-radius: 14px;
+    }
+    .ola-hero-ribbon {
+        white-space: normal;
+        text-wrap: balance;
+        text-align: center;
+        font-size: 11px;
+    }
+    .ola-about,
+    .ola-services-grid,
+    .ola-contact-grid {
+        grid-template-columns: 1fr;
+    }
+    .ola-about,
+    .ola-services-grid {
+        gap: 24px;
+    }
+    .ola-about > img {
+        max-height: 380px;
+    }
+    .ola-about-story > p + p {
+        margin-top: 20px;
+    }
+    .ola-product-card {
+        min-height: 468px;
+    }
+    .ola-product-filters {
+        margin-top: 24px;
+    }
+    .ola-product-filters > p {
+        padding: 0;
+    }
+    .ola-toast .ola-filter,
+    .ola-toast .ola-filter:first-child {
+        min-width: 0;
+        padding-inline: 16px;
+    }
+    .ola-carousel-position > span {
+        display: none;
+    }
+    .ola-carousel-arrows,
+    .ola-carousel-position {
+        gap: 9px;
+    }
+    .ola-carousel-arrows p {
+        margin-right: 0;
+    }
+    .ola-toast .ola-carousel-arrow {
+        width: 44px;
+        height: 44px;
+    }
+    .ola-services-grid > img {
+        max-height: 440px;
+    }
+    .ola-services-grid h3 {
+        margin-top: 10px;
+        font-size: 20px;
+    }
+    .ola-services-grid li > p {
+        font-size: 15px;
+    }
+    .ola-reviews-grid {
+        grid-template-columns: 1fr;
+        margin-top: 30px;
+    }
+    .ola-review {
+        min-height: 220px;
+        padding: 20px;
+    }
+    .ola-review blockquote {
+        font-size: 19px;
+    }
+    .ola-order-banner {
+        padding-block: 0 44px;
+    }
+    .ola-order-banner-panel {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        padding: 28px;
+    }
+    .ola-order-banner-panel > img {
+        max-width: 260px;
+        justify-self: center;
+    }
+    .ola-order-banner-panel .ola-button {
+        margin-top: 26px;
+    }
+    .ola-footer-links {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ola-footer-brand {
+        margin-top: 34px;
+    }
+}
+
+.ola-sign-in {
+    display: grid;
+    place-items: center;
+    padding: 32px 20px;
+}
+
+.ola-sign-in-shell {
+    display: grid;
+    justify-items: center;
+    gap: 22px;
+    width: min(100%, 450px);
+}
+
+.ola-sign-in-card {
+    width: 100%;
+    padding: clamp(22px, 6vw, 38px);
+    border: 1px solid var(--ola-border);
+    border-radius: 24px;
+    background: #fff9f1;
+}
+
+.ola-sign-in-card .ola-display {
+    font-size: clamp(32px, 8vw, 46px);
+}
+
+.ola-sign-in-status {
+    margin-top: 16px;
+    color: #355833;
+}
+
+.ola-sign-in-form {
+    display: grid;
+    gap: 17px;
+    margin-top: 28px;
+}
+
+.ola-sign-in-field {
+    display: grid;
+    gap: 8px;
+}
+
+.ola-sign-in-field input {
+    height: 48px;
+    border-color: var(--ola-border);
+    background: var(--ola-cream);
+    color: var(--ola-brown);
+    font-size: 16px;
+}
+
+.ola-toast .ola-sign-in-submit {
+    justify-content: center;
+    width: 100%;
+}
+
+.ola-sign-in-help,
+.ola-sign-in-back,
+.ola-sign-in-register a {
+    width: fit-content;
+    color: var(--ola-brown);
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ola-sign-in-register {
+    margin-top: 20px;
+    text-align: center;
+    color: var(--ola-muted);
+    font-size: 14px;
+}
+
+.ola-sign-in-google {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ola-border);
+    color: var(--ola-muted);
+    text-align: center;
+    font-size: 14px;
+}
+
+.ola-toast .ola-google-action {
+    justify-content: center;
+    border: 1px solid var(--ola-border);
+    background: #fff9f1;
+    color: var(--ola-brown);
+}
+
+.ola-toast .ola-google-action:hover {
+    background: var(--ola-cream);
+}

@@ -1,0 +1,434 @@
+.ola-info {
+    padding-block: 32px clamp(54px, 6.25vw, 90px);
+}
+
+.ola-info-hero > div {
+    display: grid;
+    min-height: 378px;
+    place-content: center;
+    gap: 12px;
+    padding: 32px clamp(24px, 4.45vw, 64px);
+    border-radius: 20px;
+    background: #f6e4cd;
+    text-align: center;
+}
+
+.ola-info-hero h1 {
+    margin-top: 18px;
+    color: var(--ola-red);
+    font-size: clamp(45px, 8.61vw, 124px);
+    line-height: 1.05;
+}
+
+.ola-info-hero > div > p {
+    color: var(--ola-muted);
+    font-size: 18px;
+    line-height: 1.5;
+}
+
+.ola-info--services .ola-info-hero > div {
+    grid-template-columns: minmax(0, 823fr) minmax(0, 313fr);
+    align-items: end;
+    gap: 64px;
+    min-height: 398px;
+    padding-block: 54px;
+    text-align: left;
+}
+
+.ola-info--services .ola-info-hero h1 {
+    line-height: 1.03;
+}
+
+.ola-info--services .ola-info-hero > div > p {
+    padding-bottom: 16px;
+}
+
+.ola-info--services .ola-services {
+    min-height: 0;
+    margin-top: clamp(45px, 5.28vw, 76px);
+    padding-block: clamp(55px, 7.29vw, 105px) clamp(62px, 8.06vw, 116px);
+}
+
+.ola-info--services .ola-services .ola-section-heading {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 30.72%);
+    align-items: end;
+    column-gap: clamp(30px, 4.86vw, 70px);
+}
+
+.ola-info--services .ola-services .ola-section-heading .ola-display {
+    margin-top: 18px;
+    font-size: clamp(36px, 6.11vw, 88px);
+    line-height: 1.03;
+}
+
+.ola-info--services .ola-services .ola-section-intro {
+    padding-bottom: 9px;
+    color: #f1c7bb;
+}
+
+.ola-info--services .ola-services-grid {
+    grid-template-columns: minmax(0, 470fr) minmax(0, 720fr);
+    gap: clamp(30px, 6.25vw, 90px);
+    margin-top: clamp(30px, 4.86vw, 70px);
+}
+
+.ola-info-service-photo {
+    position: relative;
+    align-self: start;
+    overflow: hidden;
+    aspect-ratio: 470 / 570;
+    border: 1px solid #fff2e14d;
+    border-radius: 24px;
+}
+
+.ola-info-service-photo img,
+.ola-info-story > img,
+.ola-info-location-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ola-info-service-photo figcaption {
+    position: absolute;
+    inset: auto 6% 4.8% auto;
+    display: grid;
+    width: clamp(74px, 7.78vw, 112px);
+    aspect-ratio: 1;
+    place-content: center;
+    border-radius: 50%;
+    background: var(--ola-gold);
+    color: var(--ola-brown);
+    font: 800 clamp(14px, 1.39vw, 20px)/1.05 var(--ola-wordmark-font);
+    text-align: center;
+    transform: rotate(-8deg);
+}
+
+.ola-info--services .ola-services-grid > ol {
+    max-width: none;
+    gap: 0;
+    grid-auto-rows: minmax(0, 1fr);
+    padding-top: 0;
+}
+
+.ola-info--services .ola-services-grid li {
+    min-height: clamp(205px, 19.79vw, 285px);
+    padding: 8px clamp(16px, 2.36vw, 34px) 34px 0;
+    border: 0;
+}
+
+.ola-info--services .ola-services-grid li:nth-child(even) {
+    padding-inline: clamp(16px, 2.78vw, 40px) 0;
+    border-inline-start: 1px solid #d98b78;
+}
+
+.ola-info--services .ola-services-grid li:nth-child(-n + 2) {
+    border-bottom: 1px solid #d98b78;
+}
+
+.ola-info--services .ola-services-grid li:nth-child(n + 3) {
+    padding-top: clamp(20px, 2.5vw, 36px);
+}
+
+.ola-info--services .ola-services-grid li > span {
+    margin: 0;
+    font:
+        700 13px/1.5 'DM Sans',
+        sans-serif;
+}
+
+.ola-info--services .ola-services-grid h3 {
+    margin-top: 16px;
+    font-size: clamp(21px, 2.3vw, 33px);
+    line-height: 1.25;
+}
+
+.ola-info--services .ola-services-grid li > p {
+    margin-top: 16px;
+    color: #f1c7bb;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.ola-info-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 528fr) minmax(0, 308fr) auto;
+    align-items: center;
+    gap: clamp(22px, 3.89vw, 56px);
+    min-height: 330px;
+    margin-top: clamp(50px, 6.25vw, 90px);
+    padding: 50px clamp(24px, 3.89vw, 56px);
+    border-radius: 28px;
+    background: var(--ola-gold);
+}
+
+.ola-info-banner .ola-section-heading,
+.ola-info-story .ola-section-heading,
+.ola-info-locations .ola-section-heading {
+    display: block;
+}
+
+.ola-info-banner .ola-eyebrow,
+.ola-info-banner > p {
+    color: var(--ola-muted);
+}
+
+.ola-info-banner .ola-display {
+    font-size: clamp(36px, 4.58vw, 66px);
+    line-height: 1.05;
+}
+
+.ola-info-banner > p {
+    font-size: 17px;
+    line-height: 1.5;
+}
+.ola-info-banner .ola-button {
+    width: 220px;
+}
+
+.ola-info-stories {
+    display: grid;
+    gap: clamp(50px, 6.25vw, 90px);
+    padding-block: clamp(58px, 7.64vw, 110px) clamp(62px, 8.47vw, 122px);
+}
+
+.ola-info-story {
+    display: grid;
+    grid-template-columns: minmax(0, 479fr) minmax(0, 689fr);
+    align-items: center;
+    gap: clamp(32px, 7.78vw, 112px);
+}
+
+.ola-info-story--reverse {
+    grid-template-columns: minmax(0, 689fr) minmax(0, 479fr);
+}
+.ola-info-story--reverse > img {
+    grid-column: 2;
+    grid-row: 1;
+}
+.ola-info-story--reverse > div {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.ola-info-story > img {
+    height: auto;
+    aspect-ratio: 479 / 510;
+    border: 1px solid #472c1b21;
+    border-radius: 24px;
+}
+
+.ola-info-story .ola-display {
+    margin-top: 18px;
+    font-size: clamp(37px, 5.14vw, 74px);
+    line-height: 1.05;
+}
+
+.ola-info-story > div > p {
+    max-width: 610px;
+    margin-top: 20px;
+    color: var(--ola-muted);
+    font-size: 18px;
+    line-height: 1.55;
+}
+
+.ola-info-story .ola-section-heading + p {
+    margin-top: 28px;
+}
+
+.ola-info-locations {
+    padding-block: clamp(56px, 7.29vw, 105px) clamp(64px, 8.33vw, 120px);
+    background: #f6e4cd;
+}
+
+.ola-info-locations .ola-section-heading {
+    text-align: center;
+}
+.ola-info-locations .ola-display {
+    margin-top: 18px;
+    font-size: clamp(38px, 5.7vw, 82px);
+    line-height: 1.05;
+}
+.ola-info-locations .ola-section-intro {
+    margin-top: 18px;
+    font-size: 18px;
+}
+
+.ola-info-location-list {
+    display: grid;
+    gap: 28px;
+    margin-top: clamp(30px, 4.17vw, 60px);
+}
+
+.ola-info-location {
+    padding: 14px;
+    border: 1px solid var(--ola-border);
+    border-radius: 24px;
+    background: #fff8ed;
+}
+
+.ola-info-location-image {
+    position: relative;
+    overflow: hidden;
+    height: clamp(190px, 25vw, 360px);
+    border-radius: 15px;
+}
+
+.ola-info-location-image .ola-eyebrow {
+    position: absolute;
+    inset: 20px auto auto 20px;
+    max-width: calc(100% - 40px);
+    padding: 8px 15px;
+    border-radius: 999px;
+    background: var(--ola-cream);
+}
+
+.ola-info-location-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(16px, 2.5vw, 36px);
+    padding: 28px 16px 16px;
+}
+
+.ola-info-location-body .ola-eyebrow,
+.ola-info-location-image .ola-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+}
+
+.ola-info-location-body h3 {
+    margin-top: 7px;
+    font-size: clamp(23px, 2.08vw, 30px);
+    font-weight: 700;
+}
+
+.ola-info-location-details {
+    color: var(--ola-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.ola-info-location-details p + p {
+    margin-top: 7px;
+}
+.ola-info-location-body .ola-button {
+    width: 138px;
+    min-height: 46px;
+    gap: 8px;
+    padding-inline: 18px;
+    font-size: 13px;
+}
+
+:is(.ola-site-header--about, .ola-site-header--services)
+    .ola-site-nav
+    a[aria-current]::after {
+    right: auto;
+    left: 50%;
+    width: 34px;
+    transform: translateX(-50%);
+}
+
+@media (min-width: 851px) {
+    :is(.ola-site-header--about, .ola-site-header--services) .ola-site-nav {
+        justify-content: center;
+        gap: clamp(13px, 2.1vw, 30px);
+    }
+
+    .ola-toast
+        :is(.ola-site-header--about, .ola-site-header--services)
+        .ola-account {
+        width: clamp(110px, 11.81vw, 170px);
+        margin-inline-start: 0;
+    }
+
+    [data-storefront-page='about'] .ola-contact-grid,
+    [data-storefront-page='services'] .ola-contact-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(250px, 30.47%);
+        gap: clamp(35px, 5.55vw, 80px);
+        padding-bottom: 46px;
+    }
+}
+
+@media (max-width: 850px) {
+    .ola-info-hero > div,
+    .ola-info--services .ola-info-hero > div {
+        min-height: 270px;
+    }
+    .ola-info--services .ola-info-hero > div {
+        gap: 24px;
+    }
+    .ola-info--services .ola-services .ola-section-heading {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .ola-info-banner {
+        grid-template-columns: 1fr 1fr;
+        min-height: 0;
+    }
+    .ola-info-banner .ola-button {
+        grid-column: 2;
+    }
+}
+
+@media (max-width: 630px) {
+    .ola-info--services .ola-info-hero > div,
+    .ola-info--services .ola-services-grid,
+    .ola-info-banner,
+    .ola-info-story,
+    .ola-info-story--reverse,
+    .ola-info-location-body {
+        grid-template-columns: 1fr;
+    }
+
+    .ola-info--services .ola-info-hero > div {
+        padding-block: 28px;
+    }
+
+    .ola-info--services .ola-info-hero > div > p {
+        padding-bottom: 0;
+    }
+    .ola-info--services .ola-services-grid > ol {
+        grid-auto-rows: auto;
+    }
+    .ola-info--services .ola-services-grid li {
+        min-height: 0;
+    }
+    .ola-info-service-photo {
+        width: min(100%, 470px);
+    }
+    .ola-info-story--reverse > img,
+    .ola-info-story--reverse > div {
+        grid-column: auto;
+        grid-row: auto;
+    }
+    .ola-info-story > img {
+        max-height: 440px;
+    }
+    .ola-info-banner {
+        padding-block: 34px;
+    }
+    .ola-info-banner .ola-button {
+        grid-column: auto;
+    }
+    .ola-info-location-body {
+        padding: 20px 10px 10px;
+    }
+}
+
+@media (max-width: 410px) {
+    .ola-info--services .ola-services-grid > ol {
+        grid-template-columns: 1fr;
+    }
+    .ola-info--services .ola-services-grid li,
+    .ola-info--services .ola-services-grid li:nth-child(even),
+    .ola-info--services .ola-services-grid li:nth-child(n + 3) {
+        padding: 20px 0;
+        border-inline: 0;
+        border-bottom: 1px solid #d98b78;
+    }
+    .ola-info--services .ola-services-grid li:last-child {
+        border-bottom: 0;
+    }
+}
