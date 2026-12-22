@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" fill="none">
+  <rect width="320" height="240" rx="20" fill="#F6E4CD"/>
+  <rect x="8" y="8" width="304" height="224" rx="14" stroke="#D8BFA4" stroke-width="2" stroke-dasharray="6 6"/>
+  <g transform="translate(110 62)">
+    <path d="M16 40C16 20 30 6 50 6C70 6 84 20 84 40V46C88 46 92 50 92 56V86C92 92 87 96 81 96H19C13 96 8 92 8 86V56C8 50 12 46 16 46V40Z" fill="#FFF9EF" stroke="#472C1B" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 44C22 29 34 18 50 18C66 18 78 29 78 44V84H22V44Z" fill="#F4D678"/>
+    <circle cx="40" cy="48" r="4" fill="#472C1B"/>
+    <circle cx="60" cy="48" r="4" fill="#472C1B"/>
+    <path d="M42 62C44 66 56 66 58 62" stroke="#472C1B" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <text x="160" y="192" text-anchor="middle" fill="#472C1B" font-family="DM Sans, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2">OLA TOAST</text>
+  <text x="160" y="210" text-anchor="middle" fill="#80634C" font-family="DM Sans, Arial, sans-serif" font-size="11" font-weight="500">Foto menu segera hadir</text>
+</svg>

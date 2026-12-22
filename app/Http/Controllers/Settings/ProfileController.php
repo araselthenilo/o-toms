@@ -31,7 +31,7 @@ class ProfileController extends Controller
         $user = $request->user();
         $customer = $user->role === 'customer';
 
-        return Inertia::render($customer ? 'storefront/profile' : 'settings/profile', [
+        return Inertia::render($customer ? 'storefront/profile' : 'admin/profile', [
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             ...($customer ? [

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Otoms\Admin\CategoryController;
 use App\Http\Controllers\Otoms\Admin\MenuController;
 use App\Http\Controllers\Otoms\Admin\MenuVariantController;
+use App\Http\Controllers\Otoms\Admin\OrderController;
 use App\Http\Controllers\Otoms\Admin\StockController;
 use App\Http\Controllers\Otoms\Admin\ToppingController;
 use App\Http\Controllers\Otoms\NotificationController;
@@ -28,8 +29,12 @@ Route::name('otoms.')->middleware(['auth', RequireOtomsRole::class.':customer'])
 
 Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', RequireOtomsRole::class.':admin'])->group(function (): void {
     Route::redirect('/', '/admin/stock')->name('dashboard');
-    Route::redirect('/orders', '/admin/payments')->name('orders');
     Route::redirect('/finance', '/admin/stock')->name('finance');
+
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders');
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::post('/orders/{order:order_number}/verify-payment', [OrderController::class, 'verifyPayment'])->name('orders.verify-payment');
+    Route::post('/orders/{order:order_number}/reject-payment', [OrderController::class, 'rejectPayment'])->name('orders.reject-payment');
 
     Route::get('/payments', [PaymentController::class, 'index'])->name('payments');
     Route::post('/payments/{order:order_number}/confirm', [PaymentController::class, 'confirm'])->name('payments.confirm');

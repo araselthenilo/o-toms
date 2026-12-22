@@ -1,4 +1,4 @@
-.ola-admin {
+:root {
     --ola-cream: #fff2e1;
     --ola-surface: #fff9ef;
     --ola-soft: #f6e4cd;
@@ -10,7 +10,9 @@
     --ola-border: #d8bfa4;
     --ola-display-font: 'Anton', 'Arial Narrow', sans-serif;
     --ola-wordmark-font: 'Bricolage Grotesque', 'DM Sans', sans-serif;
+}
 
+.ola-admin {
     min-height: 100vh;
     background: var(--ola-cream);
     color: var(--ola-brown);
@@ -322,6 +324,91 @@
     gap: 18px;
 }
 
+.ola-admin-kpis-2x2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.ola-admin-order-row {
+    padding: 20px 26px;
+    border-top: 1.5px solid var(--ola-border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ola-admin-order-row:first-child {
+    border-top: none;
+}
+
+.ola-admin-order-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.ola-admin-order-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ola-admin-order-items {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--ola-cream);
+    border: 1px solid var(--ola-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13.5px;
+}
+
+.ola-admin-order-item-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ola-admin-builder-item {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--ola-border);
+    background: var(--ola-cream);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ola-admin-topping-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ola-admin-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-surface);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ola-admin-chip.is-selected {
+    background: var(--ola-brown);
+    border-color: var(--ola-brown);
+    color: var(--ola-cream);
+}
+
 .ola-admin-kpi-card {
     background: var(--ola-surface);
     border: 1.5px solid var(--ola-border);
@@ -613,13 +700,33 @@
     color: var(--ola-muted);
 }
 
-/* Dialog */
+/* Dialog & Radix Portals (rendered directly on document.body outside .ola-admin) */
 .ola-admin-dialog {
-    background: var(--ola-surface) !important;
-    border: 2px solid var(--ola-brown) !important;
+    background: #fff9ef !important;
+    border: 2px solid #472c1b !important;
     border-radius: 22px !important;
-    box-shadow: 6px 6px 0 var(--ola-brown) !important;
-    color: var(--ola-brown) !important;
+    box-shadow: 6px 6px 0 #472c1b !important;
+    color: #472c1b !important;
+    font-family: 'DM Sans', sans-serif !important;
+    z-index: 60 !important;
+}
+
+.ola-admin-dialog [data-slot='dialog-title'] {
+    font-family: var(--ola-display-font);
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #472c1b;
+}
+
+.ola-admin-dialog [data-slot='dialog-description'] {
+    color: #80634c;
+    font-size: 14px;
+}
+
+.ola-admin-dialog [data-slot='dialog-close'] {
+    color: #472c1b;
 }
 
 .ola-admin-field {
@@ -631,7 +738,7 @@
 .ola-admin-field label {
     font-size: 13px;
     font-weight: 700;
-    color: var(--ola-brown);
+    color: #472c1b;
 }
 
 .ola-admin-input,
@@ -640,21 +747,99 @@
     min-height: 42px;
     padding: 8px 12px;
     border-radius: 12px;
-    border: 1.5px solid var(--ola-border);
-    background: #fff;
-    color: var(--ola-brown);
+    border: 1.5px solid #d8bfa4;
+    background-color: #ffffff;
+    color: #472c1b;
+    font-family: 'DM Sans', sans-serif;
     font-size: 14px;
+    font-weight: 500;
+}
+
+.ola-admin-select option {
+    background-color: #fff9ef;
+    color: #472c1b;
+}
+
+.ola-admin-input::placeholder {
+    color: #9e826b;
 }
 
 .ola-admin-input:focus,
 .ola-admin-select:focus {
     outline: none;
-    border-color: var(--ola-brown);
+    border-color: #472c1b;
+    box-shadow: 0 0 0 2px rgba(71, 44, 27, 0.14);
 }
 
 .ola-admin-error {
     font-size: 12.5px;
-    color: var(--ola-red);
+    color: #b84232;
+    font-weight: 600;
+}
+
+/* Radix Select / DropdownMenu Popovers inside or outside Dialogs */
+[data-radix-popper-content-wrapper],
+[data-slot='select-content'],
+[data-slot='dropdown-menu-content'] {
+    z-index: 80 !important;
+}
+
+[data-slot='select-content'],
+[data-slot='dropdown-menu-content'] {
+    background-color: #fff9ef !important;
+    color: #472c1b !important;
+    border: 1.5px solid #472c1b !important;
+    border-radius: 14px !important;
+    box-shadow: 4px 4px 0 rgba(71, 44, 27, 0.18) !important;
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+[data-slot='select-item'],
+[data-slot='dropdown-menu-item'] {
+    color: #472c1b !important;
+}
+
+[data-slot='select-item'][data-highlighted],
+[data-slot='dropdown-menu-item'][data-highlighted] {
+    background-color: #f6e4cd !important;
+    color: #472c1b !important;
+}
+
+/* Staff / Admin Login Page */
+.ola-admin-auth {
+    min-height: 100vh;
+    background: var(--ola-cream);
+    color: var(--ola-brown);
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+}
+
+.ola-admin-auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--ola-surface);
+    border: 2.5px solid var(--ola-brown);
+    border-radius: 26px;
+    box-shadow: 8px 8px 0 var(--ola-brown);
+    padding: 36px 32px;
+}
+
+.ola-admin-auth-header {
+    margin-bottom: 24px;
+    text-align: left;
+}
+
+.ola-admin-auth-status {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #dff0dc;
+    color: #255723;
+    font-size: 13.5px;
     font-weight: 600;
 }
 
@@ -692,7 +877,8 @@
         padding: 24px 20px;
     }
 
-    .ola-admin-kpis {
+    .ola-admin-kpis,
+    .ola-admin-kpis-2x2 {
         grid-template-columns: 1fr;
     }
 

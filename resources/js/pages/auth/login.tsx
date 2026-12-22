@@ -1,16 +1,10 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { ArrowLeft, LogIn } from 'lucide-react';
 import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
+import PasskeyVerify from '@/components/passkey-verify';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
-import PasskeyVerify from '@/components/passkey-verify';
+import '../../../css/ola-admin.css';
 
 type Props = {
     status?: string;
@@ -19,99 +13,168 @@ type Props = {
 
 export default function Login({ status, canResetPassword }: Props) {
     return (
-        <>
-            <Head title="Log in" />
+        <div className="ola-admin-auth" lang="id">
+            <Head title="Masuk Admin / Staf — Ola Toast" />
 
-            <PasskeyVerify />
+            <div className="ola-admin-auth-card">
+                <div className="ola-admin-auth-header">
+                    <p className="ola-admin-eyebrow">Ola Toast · Panel Staf</p>
+                    <h1
+                        className="ola-admin-title"
+                        style={{ fontSize: 40, marginTop: 6 }}
+                    >
+                        Masuk Admin
+                    </h1>
+                    <p
+                        style={{
+                            marginTop: 8,
+                            fontSize: 14.5,
+                            color: 'var(--ola-muted)',
+                        }}
+                    >
+                        Gunakan akun admin atau kasir untuk mengelola stok,
+                        pesanan, dan pembayaran.
+                    </p>
+                </div>
 
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
+                {status && (
+                    <div className="ola-admin-auth-status" role="status">
+                        {status}
+                    </div>
+                )}
+
+                <PasskeyVerify />
+
+                <Form
+                    {...store.form()}
+                    resetOnSuccess={['password']}
+                    className="flex flex-col gap-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="ola-admin-field">
+                                <label htmlFor="staff-email">Email</label>
+                                <input
+                                    id="staff-email"
                                     type="email"
                                     name="email"
+                                    className="ola-admin-input"
                                     required
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder="admin@olatoast.test"
                                 />
-                                <InputError message={errors.email} />
+                                <InputError
+                                    className="ola-admin-error"
+                                    message={errors.email}
+                                />
                             </div>
 
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                            <div className="ola-admin-field">
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                    }}
+                                >
+                                    <label htmlFor="staff-password">
+                                        Password
+                                    </label>
                                     {canResetPassword && (
-                                        <TextLink
+                                        <Link
                                             href={request()}
-                                            className="ml-auto text-sm"
                                             tabIndex={5}
+                                            style={{
+                                                fontSize: 12.5,
+                                                fontWeight: 700,
+                                                color: 'var(--ola-red)',
+                                            }}
                                         >
-                                            Forgot your password?
-                                        </TextLink>
+                                            Lupa password?
+                                        </Link>
                                     )}
                                 </div>
-                                <PasswordInput
-                                    id="password"
+                                <input
+                                    id="staff-password"
+                                    type="password"
                                     name="password"
+                                    className="ola-admin-input"
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder="••••••••"
                                 />
-                                <InputError message={errors.password} />
+                                <InputError
+                                    className="ola-admin-error"
+                                    message={errors.password}
+                                />
                             </div>
 
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
+                            <label
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    fontSize: 13.5,
+                                    fontWeight: 600,
+                                    color: 'var(--ola-brown)',
+                                }}
+                            >
+                                <input
                                     id="remember"
+                                    type="checkbox"
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
+                                Ingat saya
+                            </label>
 
-                            <Button
+                            <button
                                 type="submit"
-                                className="mt-4 w-full"
+                                className="ola-admin-btn-primary"
+                                style={{ width: '100%', marginTop: 6 }}
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
                             >
-                                {processing && <Spinner />}
-                                Log in
-                            </Button>
-                        </div>
+                                <LogIn size={17} />
+                                <span>
+                                    {processing
+                                        ? 'Memproses...'
+                                        : 'Masuk ke Panel Admin'}
+                                </span>
+                            </button>
+                        </>
+                    )}
+                </Form>
 
-                        <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Sign up
-                            </TextLink>
-                        </div>
-                    </>
-                )}
-            </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
+                <div
+                    style={{
+                        marginTop: 22,
+                        paddingTop: 18,
+                        borderTop: '1.5px solid var(--ola-border)',
+                        display: 'flex',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Link
+                        href="/login"
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontSize: 13.5,
+                            fontWeight: 700,
+                            color: 'var(--ola-muted)',
+                        }}
+                    >
+                        <ArrowLeft size={15} />
+                        <span>Kembali ke login pelanggan</span>
+                    </Link>
                 </div>
-            )}
-        </>
+            </div>
+        </div>
     );
 }
-
-Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
-};

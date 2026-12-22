@@ -1,0 +1,91 @@
+.ola-select-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 2px solid #472c1b;
+    background-color: #fff9ef;
+    color: #472c1b;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: 0 3px 0 #d8bfa4;
+    cursor: pointer;
+    text-align: left;
+    transition:
+        background-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.ola-select-trigger:hover {
+    background-color: #f6e4cd;
+}
+
+.ola-select-trigger:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 2px;
+}
+
+.ola-select-trigger[data-placeholder] {
+    color: #80634c;
+    font-weight: 500;
+}
+
+.ola-select-trigger svg {
+    flex-shrink: 0;
+    color: #472c1b;
+    opacity: 0.9;
+}
+
+/* Explicit portal styling — Radix portals render directly on document.body */
+.ola-dropdown-content {
+    z-index: 100 !important;
+    min-width: var(--radix-select-trigger-width, 180px);
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 14px !important;
+    border: 2px solid #472c1b !important;
+    background-color: #fff9ef !important;
+    color: #472c1b !important;
+    box-shadow: 5px 5px 0 rgba(71, 44, 27, 0.22) !important;
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+.ola-dropdown-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #472c1b !important;
+    cursor: pointer;
+    outline: none;
+    user-select: none;
+}
+
+.ola-dropdown-item[data-highlighted],
+.ola-dropdown-item:hover {
+    background-color: #f4d678 !important;
+    color: #472c1b !important;
+}
+
+.ola-dropdown-item[data-state='checked'] {
+    background-color: #f6e4cd;
+    color: #472c1b !important;
+    font-weight: 700;
+}
+
+.ola-dropdown-item[data-disabled] {
+    opacity: 0.45;
+    pointer-events: none;
+}

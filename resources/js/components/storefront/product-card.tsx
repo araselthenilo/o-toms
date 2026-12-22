@@ -19,7 +19,7 @@ export function ProductPhoto({
     loading?: 'lazy' | 'eager';
 }) {
     const [failed, setFailed] = useState<string[]>([]);
-    const image = [src, fallback].find(
+    const image = [src, fallback, '/images/placeholder-toast.svg'].find(
         (source) => source && !failed.includes(source),
     );
 

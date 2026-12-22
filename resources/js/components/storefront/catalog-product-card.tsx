@@ -2,6 +2,7 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { Content } from '@radix-ui/react-dialog';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { OlaSelect } from '@/components/ola-select';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -215,37 +216,30 @@ export function CatalogProductCard({
                                         <dt>Varian</dt>
                                         <dd>
                                             {menu.variants.length > 1 ? (
-                                                <select
-                                                    aria-label="Varian"
-                                                    value={variant?.id}
-                                                    onChange={(event) => {
+                                                <OlaSelect
+                                                    ariaLabel="Varian"
+                                                    value={String(
+                                                        variant?.id ?? '',
+                                                    )}
+                                                    onValueChange={(value) => {
                                                         form.setData({
                                                             ...form.data,
-                                                            variant_id: Number(
-                                                                event.target
-                                                                    .value,
-                                                            ),
+                                                            variant_id:
+                                                                Number(value),
                                                             quantity: 1,
                                                         });
                                                     }}
-                                                >
-                                                    {menu.variants.map(
-                                                        (item) => (
-                                                            <option
-                                                                key={item.id}
-                                                                value={item.id}
-                                                                disabled={
-                                                                    !item.available
-                                                                }
-                                                            >
-                                                                {item.size} ·{' '}
-                                                                {formatRupiah(
-                                                                    item.price,
-                                                                )}
-                                                            </option>
-                                                        ),
+                                                    options={menu.variants.map(
+                                                        (item) => ({
+                                                            value: String(
+                                                                item.id,
+                                                            ),
+                                                            label: `${item.size} · ${formatRupiah(item.price)}`,
+                                                            disabled:
+                                                                !item.available,
+                                                        }),
                                                     )}
-                                                </select>
+                                                />
                                             ) : (
                                                 (variant?.size ?? '—')
                                             )}

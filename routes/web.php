@@ -13,9 +13,11 @@ Route::get('/', [StorefrontController::class, 'home'])->name('home');
 Route::get('/layanan', [StorefrontController::class, 'services'])->name('services');
 Route::get('/tentang-kami', [StorefrontController::class, 'about'])->name('about');
 
-Route::get('/dashboard', fn () => to_route('profile.edit'))
-    ->middleware('auth')
-    ->name('dashboard');
+Route::get('/dashboard', function (Request $request) {
+    return $request->user()?->role === 'admin'
+        ? to_route('otoms.admin.stock')
+        : to_route('otoms.shop');
+})->middleware('auth')->name('dashboard');
 
 Route::post('/customer/login', [AuthenticatedSessionController::class, 'store'])
     ->middleware(['guest:web', 'throttle:login', RequireActiveCustomerLogin::class])

@@ -10,6 +10,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { OlaSelect } from '@/components/ola-select';
 import { formatRupiah } from '@/components/storefront/product-card';
 import {
     Dialog,
@@ -580,9 +581,18 @@ export default function AdminStock({
                                                     <img
                                                         src={menu.imageUrl}
                                                         alt={menu.name}
+                                                        onError={(event) => {
+                                                            event.currentTarget.onerror =
+                                                                null;
+                                                            event.currentTarget.src =
+                                                                '/images/placeholder-toast.svg';
+                                                        }}
                                                     />
                                                 ) : (
-                                                    <Package size={22} />
+                                                    <img
+                                                        src="/images/placeholder-toast.svg"
+                                                        alt={menu.name}
+                                                    />
                                                 )}
                                             </div>
                                             <div>
@@ -753,9 +763,18 @@ export default function AdminStock({
                                         <img
                                             src={topping.imageUrl}
                                             alt={topping.name}
+                                            onError={(event) => {
+                                                event.currentTarget.onerror =
+                                                    null;
+                                                event.currentTarget.src =
+                                                    '/images/placeholder-toast.svg';
+                                            }}
                                         />
                                     ) : (
-                                        <Sparkles size={18} />
+                                        <img
+                                            src="/images/placeholder-toast.svg"
+                                            alt={topping.name}
+                                        />
                                     )}
                                 </div>
                                 <div>
@@ -892,25 +911,18 @@ export default function AdminStock({
                     <form onSubmit={submitMenu} className="flex flex-col gap-4">
                         <div className="ola-admin-field">
                             <label htmlFor="menu-category">Kategori</label>
-                            <select
+                            <OlaSelect
                                 id="menu-category"
-                                className="ola-admin-select"
                                 value={menuForm.data.category_id}
-                                onChange={(e) =>
-                                    menuForm.setData(
-                                        'category_id',
-                                        e.target.value,
-                                    )
+                                onValueChange={(value) =>
+                                    menuForm.setData('category_id', value)
                                 }
-                                required
-                            >
-                                <option value="">Pilih kategori</option>
-                                {categories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
+                                placeholder="Pilih kategori"
+                                options={categories.map((cat) => ({
+                                    value: String(cat.id),
+                                    label: cat.name,
+                                }))}
+                            />
                             {menuForm.errors.category_id && (
                                 <p className="ola-admin-error">
                                     {menuForm.errors.category_id}

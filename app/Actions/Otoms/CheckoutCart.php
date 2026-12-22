@@ -13,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutCart
 {
-    public function __construct(private ManageCart $carts) {}
+    public function __construct(
+        private ManageCart $carts,
+        private BuildOrderSnapshot $snapshot,
+    ) {}
 
     /**
      * @param  array{request_id: string, line_ids?: list<int>, fulfillment_type: string, delivery_address?: ?string, delivery_phone?: ?string, custom_note?: ?string}  $input
@@ -45,29 +48,16 @@ class CheckoutCart
                 throw ValidationException::withMessages(['cart' => 'Select items that are still in your cart.']);
             }
 
-            foreach ($lines->groupBy('variant_id') as $items) {
-                $variant = $items->firstOrFail()->variant;
-                if (! $variant || $variant->trashed() || ! $variant->menu || $variant->menu->trashed() || ! $variant->menu->is_active || $variant->is_sold_out || $variant->stock_qty < $items->sum('quantity')) {
-                    throw ValidationException::withMessages(['cart' => 'There are too few portions available for one of the sizes selected.']);
-                }
-            }
+            $normalizedLines = $lines->map(fn (CartItem $line): array => [
+                'variant_id' => $line->variant_id,
+                'quantity' => $line->quantity,
+                'toppings' => $line->toppings->map(fn ($topping): array => [
+                    'id' => (int) $topping->id,
+                    'quantity_per_portion' => (int) $topping->pivot->getAttribute('quantity_per_portion'),
+                ])->values()->all(),
+            ])->values()->all();
 
-            $snapshots = $lines->map(function (CartItem $line): array {
-                if ($line->toppings->contains(fn ($topping) => $topping->trashed() || ! $topping->is_active)) {
-                    throw ValidationException::withMessages(['cart' => 'One of the selected toppings is no longer available.']);
-                }
-
-                $variant = $line->variant;
-
-                return [
-                    'variant_id' => $variant->id,
-                    'menu_name_at_order' => $variant->menu->name,
-                    'size_at_order' => $variant->size,
-                    'quantity' => $line->quantity,
-                    'unit_price' => $variant->price,
-                    'subtotal_price' => $line->quantity * $line->unitPrice(),
-                ];
-            });
+            $built = $this->snapshot->handle($normalizedLines, errorKey: 'cart');
 
             $isDelivery = $input['fulfillment_type'] === 'delivery';
             $order = Order::query()->create([
@@ -80,18 +70,19 @@ class CheckoutCart
                 'delivery_phone' => $isDelivery ? ($input['delivery_phone'] ?? null) : null,
                 'custom_note' => $input['custom_note'] ?? null,
                 'delivery_fee' => 0,
-                'total_price' => $snapshots->sum('subtotal_price'),
+                'total_price' => $built['total_price'],
                 'order_status' => OrderStatus::AwaitingPayment,
             ]);
 
-            foreach ($lines as $index => $line) {
-                $item = $order->items()->create($snapshots[$index]);
+            foreach ($built['items'] as $itemData) {
+                $toppings = $itemData['toppings'];
+                unset($itemData['toppings']);
 
-                $item->toppings()->attach($line->toppings->keyBy('id')->map(fn ($topping): array => [
-                    'topping_name_at_order' => $topping->name,
-                    'quantity_per_portion' => (int) $topping->pivot->getAttribute('quantity_per_portion'),
-                    'unit_price_at_order' => $topping->price,
-                ])->all());
+                $item = $order->items()->create($itemData);
+
+                if ($toppings !== []) {
+                    $item->toppings()->attach($toppings);
+                }
             }
 
             $order->statusHistory()->create([
