@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useEffect } from 'react';
 import { ActionLink } from '@/components/storefront/action-link';
 import { formatRupiah } from '@/components/storefront/product-card';
 import {
@@ -48,6 +49,20 @@ export default function Orders({
     orders,
 }: Props) {
     const shopHref = useStorefrontShopHref();
+    const hasActiveOrders = active !== 'completed' && orders.data.length > 0;
+
+    // Lightweight 10-second polling while page is visible and customer has active orders.
+    useEffect(() => {
+        if (!hasActiveOrders) return;
+
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                router.reload({ only: ['orders', 'tabs'] });
+            }
+        }, 10000);
+
+        return () => window.clearInterval(timer);
+    }, [hasActiveOrders]);
 
     return (
         <StorefrontLayout active="orders" cartCount={cartCount}>

@@ -33,6 +33,7 @@ Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', RequireOtomsRo
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::patch('/orders/{order:order_number}/status', [OrderController::class, 'transitionStatus'])->name('orders.status');
     Route::post('/orders/{order:order_number}/verify-payment', [OrderController::class, 'verifyPayment'])->name('orders.verify-payment');
     Route::post('/orders/{order:order_number}/reject-payment', [OrderController::class, 'rejectPayment'])->name('orders.reject-payment');
 

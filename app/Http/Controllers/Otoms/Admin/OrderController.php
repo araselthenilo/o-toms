@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Otoms\Admin;
 
 use App\Actions\Otoms\ConfirmQrisPayment;
 use App\Actions\Otoms\CreateOnSiteOrder;
+use App\Actions\Otoms\TransitionOrderStatus;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Otoms\Admin\RejectOrderPaymentRequest;
 use App\Http\Requests\Otoms\Admin\StoreOnSiteOrderRequest;
+use App\Http\Requests\Otoms\Admin\TransitionOrderStatusRequest;
 use App\Http\Requests\Otoms\Admin\VerifyOrderPaymentRequest;
 use App\Models\Menu;
 use App\Models\MenuVariant;
@@ -27,7 +29,7 @@ class OrderController extends Controller
     public function index(Request $request): Response
     {
         $statusFilter = $request->query('filter', 'all');
-        $allowedFilters = ['all', 'unpaid', 'processing', 'completed'];
+        $allowedFilters = ['all', 'unpaid', 'kitchen', 'processing', 'completed'];
         if (! is_string($statusFilter) || ! in_array($statusFilter, $allowedFilters, true)) {
             $statusFilter = 'all';
         }
@@ -40,9 +42,16 @@ class OrderController extends Controller
                 'enteredBy',
                 'items' => fn ($q) => $q->orderBy('id'),
                 'items.toppings',
-            ])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+            ]);
+
+        if ($statusFilter === 'kitchen') {
+            // Kitchen Queue is sorted oldest-first (FIFO) so earlier orders are made first.
+            $query->whereIn('order_status', [OrderStatus::Queued, OrderStatus::Preparing, OrderStatus::Ready, OrderStatus::OutForDelivery])
+                ->orderBy('created_at')
+                ->orderBy('id');
+        } else {
+            $query->orderByDesc('created_at')->orderByDesc('id');
+        }
 
         if ($statusFilter === 'unpaid') {
             $query->whereIn('order_status', [OrderStatus::AwaitingPayment, OrderStatus::PaymentReview]);
@@ -125,6 +134,8 @@ class OrderController extends Controller
             'catalogMenus' => $catalogMenus,
             'catalogToppings' => $catalogToppings,
             'initialIdempotencyKey' => (string) Str::uuid(),
+            'qrisImageUrl' => (string) config('otoms.qris_image_url'),
+            'lastRefreshed' => now()->toIso8601String(),
         ]);
     }
 
@@ -217,6 +228,25 @@ class OrderController extends Controller
         return to_route('otoms.admin.orders')->with(
             'status',
             'Pesanan #'.$order->order_number.' dibatalkan.',
+        );
+    }
+
+    public function transitionStatus(
+        TransitionOrderStatusRequest $request,
+        Order $order,
+        TransitionOrderStatus $transition,
+    ): RedirectResponse {
+        $toStatus = OrderStatus::from($request->string('to_status')->value());
+        $updated = $transition->handle(
+            $request->user(),
+            $order,
+            $toStatus,
+            $request->validated('note'),
+        );
+
+        return back()->with(
+            'status',
+            'Status pesanan #'.$updated->order_number.' diperbarui ke '.$updated->order_status->customerLabel().'.',
         );
     }
 }
