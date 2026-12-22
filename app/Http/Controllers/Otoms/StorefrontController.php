@@ -58,7 +58,7 @@ class StorefrontController extends Controller
             'active' => $active,
             'orders' => $this->customerOrders($customer)
                 ->whereIn('order_status', $groups[$active][1])
-                ->with(['items.variant.menu', 'items.toppings'])
+                ->with(['items.variant' => fn ($q) => $q->withTrashed()->with(['menu' => fn ($m) => $m->withTrashed()]), 'items.toppings'])
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->paginate(12)

@@ -88,8 +88,22 @@ class AuthenticationTest extends TestCase
         $this->get(route('otoms.admin.payments'))->assertRedirect(route('staff.login'));
         $this->get(route('staff.login'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('auth/login'));
 
-        $this->post(route('login.store'), ['email' => $staff->email, 'password' => 'password']);
+        $response = $this->post(route('login.store'), ['email' => $staff->email, 'password' => 'password']);
         $this->assertAuthenticatedAs($staff);
+        $response->assertRedirect(route('otoms.admin.payments'));
+    }
+
+    public function test_admin_signing_in_directly_at_staff_login_is_redirected_to_admin_dashboard(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->from(route('staff.login'))->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($admin);
+        $response->assertRedirect(route('otoms.admin.dashboard', absolute: false));
     }
 
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()

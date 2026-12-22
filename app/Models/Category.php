@@ -12,6 +12,8 @@ class Category extends Model
 
     public $timestamps = false;
 
+    protected $fillable = ['name'];
+
     /** @return HasMany<Menu, $this> */
     public function menus(): HasMany
     {

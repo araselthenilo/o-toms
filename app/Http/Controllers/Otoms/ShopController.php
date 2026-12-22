@@ -27,22 +27,35 @@ class ShopController extends Controller
 
     public function cart(Request $request, ManageCart $carts): Response
     {
-        $lines = $carts->forCustomer($request->user())->items()->with(['variant.menu', 'toppings'])->orderBy('id')->get();
+        $lines = $carts->forCustomer($request->user())->items()
+            ->with(['variant' => fn ($q) => $q->withTrashed()->with(['menu' => fn ($m) => $m->withTrashed()]), 'toppings'])
+            ->orderBy('id')
+            ->get();
 
         return Inertia::render('storefront/cart', [
-            'lines' => $lines->map(fn (CartItem $line): array => [
-                'id' => $line->id,
-                'name' => $line->variant->menu->name,
-                'size' => $line->variant->size,
-                'image' => $line->variant->menu->image_path ? asset($line->variant->menu->image_path) : null,
-                'toppings' => $line->toppings->pluck('name'),
-                'quantity' => $line->quantity,
-                'selected' => $line->is_selected,
-                'available' => $line->variant->is_sold_out || ! $line->variant->menu->is_active
-                    || $line->toppings->contains(fn (Topping $topping): bool => ! $topping->is_active)
-                    ? 0 : min(99, $line->variant->stock_qty),
-                'total' => $line->quantity * $line->unitPrice(),
-            ]),
+            'lines' => $lines->map(function (CartItem $line): array {
+                $variant = $line->variant;
+                $menu = $variant?->menu;
+                $unavailable = ! $variant
+                    || $variant->trashed()
+                    || ! $menu
+                    || $menu->trashed()
+                    || ! $menu->is_active
+                    || $variant->is_sold_out
+                    || $line->toppings->contains(fn (Topping $topping): bool => $topping->trashed() || ! $topping->is_active);
+
+                return [
+                    'id' => $line->id,
+                    'name' => $menu?->name ?? 'Menu tidak tersedia',
+                    'size' => $variant?->size ?? '-',
+                    'image' => $menu?->image_path ? asset($menu->image_path) : null,
+                    'toppings' => $line->toppings->pluck('name'),
+                    'quantity' => $line->quantity,
+                    'selected' => $unavailable ? false : $line->is_selected,
+                    'available' => $unavailable ? 0 : min(99, $variant->stock_qty),
+                    'total' => $line->quantity * $line->unitPrice(),
+                ];
+            }),
             'requestId' => old('request_id', (string) Str::uuid()),
             'customerName' => $request->user()->name,
             'openCheckoutLine' => $request->query('checkout_line') === null ? null : $request->integer('checkout_line'),

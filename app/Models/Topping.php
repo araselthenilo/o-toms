@@ -15,5 +15,7 @@ class Topping extends Model
 
     public $timestamps = false;
 
+    protected $fillable = ['name', 'price', 'image_path', 'is_active'];
+
     protected $casts = ['is_active' => 'boolean', 'price' => 'integer'];
 }

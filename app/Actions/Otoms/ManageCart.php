@@ -29,7 +29,7 @@ class ManageCart
             $variant = MenuVariant::query()->with('menu')->findOrFail($variantId);
             $toppings = Topping::query()->whereIn('id', $toppingIds)->where('is_active', true)->pluck('id')->sort()->values();
 
-            if (! $variant->menu->is_active || $variant->is_sold_out || $variant->stock_qty < 1) {
+            if (! $variant->menu || $variant->menu->trashed() || ! $variant->menu->is_active || $variant->is_sold_out || $variant->stock_qty < 1) {
                 throw ValidationException::withMessages(['cart' => 'That size is currently sold out.']);
             }
 

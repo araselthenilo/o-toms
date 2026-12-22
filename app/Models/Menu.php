@@ -13,6 +13,8 @@ class Menu extends Model
 
     public $timestamps = false;
 
+    protected $fillable = ['category_id', 'name', 'image_path', 'is_active'];
+
     protected $casts = ['is_active' => 'boolean'];
 
     /** @return BelongsTo<Category, $this> */

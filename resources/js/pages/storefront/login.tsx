@@ -7,6 +7,7 @@ import { CustomerAuthField } from '@/components/storefront/customer-auth-field';
 import { register } from '@/routes';
 import { store } from '@/routes/customer/login';
 import { request } from '@/routes/password';
+import { login as staffLogin } from '@/routes/staff';
 
 type Props = {
     status?: string;
@@ -63,6 +64,9 @@ export default function CustomerLogin({
                                 canRegister ? register.url() : undefined
                             }
                         />
+                        <Link href={staffLogin()} className="ola-sign-in-help">
+                            Masuk sebagai staf / admin
+                        </Link>
                     </>
                 )}
             </Form>

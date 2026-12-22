@@ -25,13 +25,14 @@ class OrderItem extends Model
     /** @return BelongsTo<MenuVariant, $this> */
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(MenuVariant::class);
+        return $this->belongsTo(MenuVariant::class)->withTrashed();
     }
 
     /** @return BelongsToMany<Topping, $this> */
     public function toppings(): BelongsToMany
     {
         return $this->belongsToMany(Topping::class, 'order_item_toppings')
+            ->withTrashed()
             ->withPivot('topping_name_at_order', 'quantity_per_portion', 'unit_price_at_order');
     }
 }

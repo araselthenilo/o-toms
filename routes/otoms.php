@@ -1,7 +1,12 @@
 <?php
 
-use App\Http\Controllers\Otoms\PaymentController;
+use App\Http\Controllers\Otoms\Admin\CategoryController;
+use App\Http\Controllers\Otoms\Admin\MenuController;
+use App\Http\Controllers\Otoms\Admin\MenuVariantController;
+use App\Http\Controllers\Otoms\Admin\StockController;
+use App\Http\Controllers\Otoms\Admin\ToppingController;
 use App\Http\Controllers\Otoms\NotificationController;
+use App\Http\Controllers\Otoms\PaymentController;
 use App\Http\Controllers\Otoms\ShopController;
 use App\Http\Controllers\Otoms\StorefrontController;
 use App\Http\Middleware\RequireOtomsRole;
@@ -22,6 +27,31 @@ Route::name('otoms.')->middleware(['auth', RequireOtomsRole::class.':customer'])
 });
 
 Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', RequireOtomsRole::class.':admin'])->group(function (): void {
+    Route::redirect('/', '/admin/stock')->name('dashboard');
+    Route::redirect('/orders', '/admin/payments')->name('orders');
+    Route::redirect('/finance', '/admin/stock')->name('finance');
+
     Route::get('/payments', [PaymentController::class, 'index'])->name('payments');
     Route::post('/payments/{order:order_number}/confirm', [PaymentController::class, 'confirm'])->name('payments.confirm');
+
+    Route::get('/stock', [StockController::class, 'index'])->name('stock');
+
+    Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::patch('/categories/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('categories.update');
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category')->name('categories.destroy');
+
+    Route::post('/menus', [MenuController::class, 'store'])->name('menus.store');
+    Route::post('/menus/{menu}', [MenuController::class, 'update'])->whereNumber('menu')->name('menus.update');
+    Route::patch('/menus/{menu}/availability', [MenuController::class, 'toggle'])->whereNumber('menu')->name('menus.toggle');
+    Route::delete('/menus/{menu}', [MenuController::class, 'destroy'])->whereNumber('menu')->name('menus.destroy');
+
+    Route::post('/menus/{menu}/variants', [MenuVariantController::class, 'store'])->whereNumber('menu')->name('variants.store');
+    Route::patch('/variants/{variant}', [MenuVariantController::class, 'update'])->whereNumber('variant')->name('variants.update');
+    Route::patch('/variants/{variant}/stock', [MenuVariantController::class, 'adjustStock'])->whereNumber('variant')->name('variants.stock');
+    Route::delete('/variants/{variant}', [MenuVariantController::class, 'destroy'])->whereNumber('variant')->name('variants.destroy');
+
+    Route::post('/toppings', [ToppingController::class, 'store'])->name('toppings.store');
+    Route::post('/toppings/{topping}', [ToppingController::class, 'update'])->whereNumber('topping')->name('toppings.update');
+    Route::patch('/toppings/{topping}/availability', [ToppingController::class, 'toggle'])->whereNumber('topping')->name('toppings.toggle');
+    Route::delete('/toppings/{topping}', [ToppingController::class, 'destroy'])->whereNumber('topping')->name('toppings.destroy');
 });

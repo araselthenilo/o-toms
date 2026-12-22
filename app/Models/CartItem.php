@@ -16,7 +16,7 @@ class CartItem extends Model
 
     public function unitPrice(): int
     {
-        return $this->variant->price + $this->toppings->sum(
+        return ($this->variant?->price ?? 0) + $this->toppings->sum(
             fn (Topping $topping): int => $topping->price * (int) $topping->pivot->getAttribute('quantity_per_portion'),
         );
     }
@@ -30,13 +30,14 @@ class CartItem extends Model
     /** @return BelongsTo<MenuVariant, $this> */
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(MenuVariant::class);
+        return $this->belongsTo(MenuVariant::class)->withTrashed();
     }
 
     /** @return BelongsToMany<Topping, $this> */
     public function toppings(): BelongsToMany
     {
         return $this->belongsToMany(Topping::class, 'cart_item_toppings')
+            ->withTrashed()
             ->withPivot('quantity_per_portion');
     }
 }

@@ -13,7 +13,7 @@ class StorefrontCatalog
     public function props(?User $user): array
     {
         $showcase = config('otoms.showcase');
-        $menus = Menu::query()->where('is_active', true)->with(['category', 'variants'])->orderBy('id')->get();
+        $menus = Menu::query()->where('is_active', true)->whereHas('category')->with(['category', 'variants'])->orderBy('id')->get();
 
         return [
             'menus' => $menus->map(function (Menu $menu) use ($showcase): array {

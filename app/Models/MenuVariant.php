@@ -12,6 +12,8 @@ class MenuVariant extends Model
 
     public $timestamps = false;
 
+    protected $fillable = ['menu_id', 'size', 'price', 'stock_qty', 'is_sold_out'];
+
     protected $casts = ['is_sold_out' => 'boolean', 'price' => 'integer', 'stock_qty' => 'integer'];
 
     /** @return BelongsTo<Menu, $this> */

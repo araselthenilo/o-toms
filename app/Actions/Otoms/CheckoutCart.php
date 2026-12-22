@@ -37,7 +37,7 @@ class CheckoutCart
             $ids = $input['line_ids'] ?? [];
             $lines = $cart->items()
                 ->whereIn('id', $ids)
-                ->with(['variant.menu', 'toppings'])
+                ->with(['variant' => fn ($q) => $q->withTrashed()->with(['menu' => fn ($m) => $m->withTrashed()]), 'toppings'])
                 ->orderBy('id')
                 ->get();
 
@@ -47,13 +47,13 @@ class CheckoutCart
 
             foreach ($lines->groupBy('variant_id') as $items) {
                 $variant = $items->firstOrFail()->variant;
-                if (! $variant->menu->is_active || $variant->is_sold_out || $variant->stock_qty < $items->sum('quantity')) {
+                if (! $variant || $variant->trashed() || ! $variant->menu || $variant->menu->trashed() || ! $variant->menu->is_active || $variant->is_sold_out || $variant->stock_qty < $items->sum('quantity')) {
                     throw ValidationException::withMessages(['cart' => 'There are too few portions available for one of the sizes selected.']);
                 }
             }
 
             $snapshots = $lines->map(function (CartItem $line): array {
-                if ($line->toppings->contains(fn ($topping) => ! $topping->is_active)) {
+                if ($line->toppings->contains(fn ($topping) => $topping->trashed() || ! $topping->is_active)) {
                     throw ValidationException::withMessages(['cart' => 'One of the selected toppings is no longer available.']);
                 }
 
