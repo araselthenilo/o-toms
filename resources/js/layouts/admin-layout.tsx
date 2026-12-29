@@ -78,7 +78,7 @@ export function AdminLayout({
                 aria-label="Navigasi admin"
             >
                 <div className="ola-admin-brand">
-                    <Link href="/admin/stock" className="ola-admin-brand-wordmark">
+                    <Link href="/admin" className="ola-admin-brand-wordmark">
                         Ola Toast
                     </Link>
                     <span className="ola-admin-brand-tag">Admin Panel</span>

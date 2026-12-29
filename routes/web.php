@@ -15,7 +15,7 @@ Route::get('/tentang-kami', [StorefrontController::class, 'about'])->name('about
 
 Route::get('/dashboard', function (Request $request) {
     return $request->user()?->role === 'admin'
-        ? to_route('otoms.admin.stock')
+        ? to_route('otoms.admin.dashboard')
         : to_route('otoms.shop');
 })->middleware('auth')->name('dashboard');
 

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Otoms\Admin\CategoryController;
+use App\Http\Controllers\Otoms\Admin\DashboardController;
+use App\Http\Controllers\Otoms\Admin\FinanceController;
 use App\Http\Controllers\Otoms\Admin\MenuController;
 use App\Http\Controllers\Otoms\Admin\MenuVariantController;
 use App\Http\Controllers\Otoms\Admin\OrderController;
@@ -28,8 +30,8 @@ Route::name('otoms.')->middleware(['auth', RequireOtomsRole::class.':customer'])
 });
 
 Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', RequireOtomsRole::class.':admin'])->group(function (): void {
-    Route::redirect('/', '/admin/stock')->name('dashboard');
-    Route::redirect('/finance', '/admin/stock')->name('finance');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/finance', [FinanceController::class, 'index'])->name('finance');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
