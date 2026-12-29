@@ -14,6 +14,8 @@
 
 .ola-admin {
     min-height: 100vh;
+    width: 100%;
+    overflow-x: clip;
     background: var(--ola-cream);
     color: var(--ola-brown);
     font:
@@ -449,6 +451,7 @@
     border-radius: 22px;
     box-shadow: 0 5px 0 rgba(71, 44, 27, 0.04);
     overflow: hidden;
+    max-width: 100%;
 }
 
 .ola-admin-panel-header {

@@ -27,15 +27,15 @@ class OtomsCheckoutTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $shop = $this->get(route('otoms.shop'))->assertInertia(fn (Assert $page) => $page
+        $shop = $this->get(route('otoms.shop'))->assertInertia(fn(Assert $page) => $page
             ->component('storefront/products')
             ->where('canOrder', false)
-            ->has('menus', 6)
-            ->where('menus.0.name', 'Honey Butter Toast')
-            ->where('menus.0.variants.0.price', 18000)
-            ->where('menus.5.name', 'Berry Cream Toast'));
+            ->has('menus', 19)
+            ->where('menus.0.name', 'Choco Crunchy Pastry')
+            ->where('menus.0.variants.0.price', 23000)
+            ->where('menus.5.name', 'Vanila Pastry'));
 
-        $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('home'))->assertInertia(fn(Assert $page) => $page
             ->component('welcome')
             ->where('menus', $shop->inertiaProps('menus'))
             ->where('toppings', $shop->inertiaProps('toppings')));
@@ -47,14 +47,14 @@ class OtomsCheckoutTest extends TestCase
         $reference = asset('ola-toast/choco-crunch-toast.png');
 
         foreach (['home', 'otoms.shop'] as $page) {
-            $this->get(route($page))->assertInertia(fn (Assert $page) => $page
+            $this->get(route($page))->assertInertia(fn(Assert $page) => $page
                 ->where('menus.0.name', 'Chocolate Toast')
                 ->where('menus.0.image', $reference));
         }
 
         Menu::query()->where('name', 'Chocolate Toast')->update(['image_path' => 'uploads/chocolate.png']);
 
-        $this->get(route('otoms.shop'))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('otoms.shop'))->assertInertia(fn(Assert $page) => $page
             ->where('menus.0.image', asset('uploads/chocolate.png'))
             ->where('menus.0.fallbackImage', $reference));
     }
@@ -73,7 +73,7 @@ class OtomsCheckoutTest extends TestCase
         $line = CartItem::query()->sole();
 
         $response->assertRedirect(route('otoms.cart', ['checkout_line' => $line->id]));
-        $this->get(route('otoms.cart', ['checkout_line' => $line->id]))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('otoms.cart', ['checkout_line' => $line->id]))->assertInertia(fn(Assert $page) => $page
             ->component('storefront/cart')
             ->where('openCheckoutLine', $line->id));
     }
@@ -96,7 +96,7 @@ class OtomsCheckoutTest extends TestCase
         [$plainCheese, $cheeseAndPeanuts, $unchecked] = CartItem::query()->orderBy('id')->get()->all();
 
         $this->assertSame(2, $plainCheese->quantity);
-        $this->get(route('otoms.cart'))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('otoms.cart'))->assertInertia(fn(Assert $page) => $page
             ->component('storefront/cart')
             ->has('lines', 3)
             ->where('lines.0.total', 36000)
@@ -145,7 +145,7 @@ class OtomsCheckoutTest extends TestCase
         $this->addLine($variant, [$topping->id]);
         $line = CartItem::query()->sole();
 
-        Event::listen('eloquent.creating: '.OrderItem::class, function (): never {
+        Event::listen('eloquent.creating: ' . OrderItem::class, function (): never {
             throw new RuntimeException('Simulated item write failure');
         });
 
@@ -209,13 +209,13 @@ class OtomsCheckoutTest extends TestCase
         $this->assertAuthenticatedAs($buyer);
 
         $this->get(route('otoms.orders.index'))
-            ->assertInertia(fn (Assert $page) => $page->component('storefront/orders')
+            ->assertInertia(fn(Assert $page) => $page->component('storefront/orders')
                 ->has('orders.data', 1)
                 ->where('orders.data.0.number', $order->order_number));
 
         $other = User::factory()->create();
         $this->actingAs($other)->get(route('otoms.orders.index'))
-            ->assertInertia(fn (Assert $page) => $page->component('storefront/orders')
+            ->assertInertia(fn(Assert $page) => $page->component('storefront/orders')
                 ->has('orders.data', 0));
         $this->actingAs($other)->get(route('otoms.orders.show', $order->order_number))->assertNotFound();
         $buyer->forceFill(['is_active' => false])->save();
@@ -224,7 +224,7 @@ class OtomsCheckoutTest extends TestCase
 
     private function demoUser(string $role): User
     {
-        return User::query()->where('email', $role.'@otoms.test')->firstOrFail();
+        return User::query()->where('email', $role . '@otoms.test')->firstOrFail();
     }
 
     /**

@@ -161,22 +161,24 @@ export default function Notifications({
                                         <Form
                                             {...read.form(item.id, { query })}
                                         >
-                                            <input
-                                                type="hidden"
-                                                name="open"
-                                                value="1"
-                                            />
                                             {({ processing }) => (
-                                                <button
-                                                    type="submit"
-                                                    className="ola-notification-link"
-                                                    disabled={processing}
-                                                >
-                                                    {item.action}{' '}
-                                                    <span aria-hidden="true">
-                                                        →
-                                                    </span>
-                                                </button>
+                                                <>
+                                                    <input
+                                                        type="hidden"
+                                                        name="open"
+                                                        value="1"
+                                                    />
+                                                    <button
+                                                        type="submit"
+                                                        className="ola-notification-link"
+                                                        disabled={processing}
+                                                    >
+                                                        {item.action}{' '}
+                                                        <span aria-hidden="true">
+                                                            →
+                                                        </span>
+                                                    </button>
+                                                </>
                                             )}
                                         </Form>
                                     </div>
