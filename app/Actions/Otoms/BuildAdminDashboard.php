@@ -3,6 +3,7 @@
 namespace App\Actions\Otoms;
 
 use App\Enums\OrderStatus;
+use App\Models\Menu;
 use App\Models\MenuVariant;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -75,25 +76,166 @@ class BuildAdminDashboard
 
         // Top-selling menus (last 30 days, soft-delete safe using order_items snapshots)
         $thirtyDaysStartUtc = $nowLocal->subDays(29)->startOfDay()->utc();
-        $topMenus = OrderItem::query()
+        $topMenuRows = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->whereNotNull('orders.paid_at')
             ->whereNull('orders.refunded_at')
             ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
             ->where('orders.paid_at', '>=', $thirtyDaysStartUtc)
             ->toBase()
-            ->selectRaw('order_items.menu_name_at_order as name, SUM(order_items.quantity) as qty_sold, SUM(order_items.subtotal_price) as revenue')
-            ->groupBy('order_items.menu_name_at_order')
-            ->orderByDesc('qty_sold')
-            ->limit(5)
-            ->get()
-            ->map(fn ($row): array => [
-                'name' => (string) $row->name,
-                'qtySold' => (int) $row->qty_sold,
-                'revenue' => (int) $row->revenue,
-            ])
-            ->values()
-            ->all();
+            ->selectRaw('order_items.menu_name_at_order as name, order_items.size_at_order as size, MAX(order_items.variant_id) as sample_variant_id, SUM(order_items.quantity) as qty_sold, SUM(order_items.subtotal_price) as revenue')
+            ->groupBy('order_items.menu_name_at_order', 'order_items.size_at_order')
+            ->get();
+
+        $totalPortions = 0;
+        $totalMenuRevenue = 0;
+        $sizeCounts = [];
+        $groupedMenus = [];
+
+        foreach ($topMenuRows as $row) {
+            $name = (string) $row->name;
+            $size = trim((string) ($row->size ?? ''));
+            $sizeKey = $size !== '' ? $size : 'Lainnya';
+            $qty = (int) $row->qty_sold;
+            $rev = (int) $row->revenue;
+            $variantId = $row->sample_variant_id !== null ? (int) $row->sample_variant_id : null;
+
+            $totalPortions += $qty;
+            $totalMenuRevenue += $rev;
+            $sizeCounts[$sizeKey] = ($sizeCounts[$sizeKey] ?? 0) + $qty;
+
+            if (! isset($groupedMenus[$name])) {
+                $groupedMenus[$name] = [
+                    'name' => $name,
+                    'qtySold' => 0,
+                    'revenue' => 0,
+                    'sampleVariantId' => $variantId,
+                    'sizes' => [],
+                ];
+            } elseif ($groupedMenus[$name]['sampleVariantId'] === null && $variantId !== null) {
+                $groupedMenus[$name]['sampleVariantId'] = $variantId;
+            }
+
+            $groupedMenus[$name]['qtySold'] += $qty;
+            $groupedMenus[$name]['revenue'] += $rev;
+
+            if (! isset($groupedMenus[$name]['sizes'][$sizeKey])) {
+                $groupedMenus[$name]['sizes'][$sizeKey] = ['size' => $sizeKey, 'qty' => 0, 'revenue' => 0];
+            }
+            $groupedMenus[$name]['sizes'][$sizeKey]['qty'] += $qty;
+            $groupedMenus[$name]['sizes'][$sizeKey]['revenue'] += $rev;
+        }
+
+        $uniqueMenusSold = count($groupedMenus);
+
+        $sortedGroupedMenus = array_values($groupedMenus);
+        usort($sortedGroupedMenus, function (array $a, array $b): int {
+            return ($b['qtySold'] <=> $a['qtySold'])
+                ?: ($b['revenue'] <=> $a['revenue'])
+                ?: strcmp($a['name'], $b['name']);
+        });
+
+        $topFiveMenus = array_slice($sortedGroupedMenus, 0, 5);
+
+        $sampleVariantIds = array_values(array_filter(array_map(
+            fn (array $item): ?int => $item['sampleVariantId'],
+            $topFiveMenus
+        )));
+
+        $variantsById = $sampleVariantIds !== []
+            ? MenuVariant::withTrashed()
+                ->with(['menu' => fn ($q) => $q->withTrashed()])
+                ->whereIn('id', $sampleVariantIds)
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        $topNames = array_map(fn (array $item): string => $item['name'], $topFiveMenus);
+        $menusByName = $topNames !== []
+            ? Menu::withTrashed()
+                ->whereIn('name', $topNames)
+                ->orderByDesc('id')
+                ->get()
+                ->unique('name')
+                ->keyBy('name')
+            : collect();
+
+        $showcase = config('otoms.showcase', []);
+        $placeholderImage = '/images/placeholder-toast.svg';
+
+        $topMenus = array_map(function (array $item) use (
+            $totalMenuRevenue,
+            $variantsById,
+            $menusByName,
+            $showcase,
+            $placeholderImage
+        ): array {
+            $sizes = array_values($item['sizes']);
+            usort($sizes, function (array $a, array $b): int {
+                return ($b['qty'] <=> $a['qty'])
+                    ?: ($b['revenue'] <=> $a['revenue'])
+                    ?: strcmp($a['size'], $b['size']);
+            });
+
+            $topSize = $sizes[0]['size'] ?? '-';
+            $sizeBreakdown = array_map(
+                fn (array $s): array => ['size' => $s['size'], 'qty' => $s['qty']],
+                $sizes
+            );
+
+            $variant = $item['sampleVariantId'] !== null
+                ? $variantsById->get($item['sampleVariantId'])
+                : null;
+            $menuModel = $variant?->menu ?? $menusByName->get($item['name']);
+            $rawImagePath = $menuModel?->image_path ?: ($showcase[$item['name']]['image'] ?? null);
+
+            $imageUrl = $placeholderImage;
+            if (is_string($rawImagePath) && $rawImagePath !== '') {
+                if (str_starts_with($rawImagePath, 'http://') || str_starts_with($rawImagePath, 'https://')) {
+                    $imageUrl = $rawImagePath;
+                } else {
+                    $normalized = ltrim($rawImagePath, '/');
+                    if (file_exists(public_path($normalized))) {
+                        $imageUrl = asset($normalized);
+                    }
+                }
+            }
+
+            $sharePercent = $totalMenuRevenue > 0
+                ? (int) round(($item['revenue'] / $totalMenuRevenue) * 100)
+                : 0;
+
+            return [
+                'name' => $item['name'],
+                'qtySold' => $item['qtySold'],
+                'revenue' => $item['revenue'],
+                'image_url' => $imageUrl,
+                'share_percent' => $sharePercent,
+                'top_size' => $topSize,
+                'size_breakdown' => $sizeBreakdown,
+            ];
+        }, $topFiveMenus);
+
+        $sizeOrder = ['S' => 0, 'M' => 1, 'L' => 2, 'XL' => 3];
+        $summarySizes = [];
+        foreach ($sizeCounts as $sizeLabel => $qty) {
+            $summarySizes[] = ['size' => $sizeLabel, 'qty' => $qty];
+        }
+        usort($summarySizes, function (array $a, array $b) use ($sizeOrder): int {
+            $rankA = $sizeOrder[strtoupper($a['size'])] ?? 99;
+            $rankB = $sizeOrder[strtoupper($b['size'])] ?? 99;
+
+            return ($rankA <=> $rankB)
+                ?: ($b['qty'] <=> $a['qty'])
+                ?: strcmp($a['size'], $b['size']);
+        });
+
+        $topMenusSummary = [
+            'total_portions' => $totalPortions,
+            'unique_menus_sold' => $uniqueMenusSold,
+            'total_revenue' => $totalMenuRevenue,
+            'size_breakdown' => $summarySizes,
+        ];
 
         // 7-day revenue mini-trend
         $sevenDayStartLocal = $nowLocal->subDays(6)->startOfDay();
@@ -108,10 +250,11 @@ class BuildAdminDashboard
         for ($i = 0; $i < 7; $i++) {
             $day = $sevenDayStartLocal->addDays($i);
             $key = $day->format('Y-m-d');
+            $fullLabel = $day->locale('id')->translatedFormat('l, j M Y');
             $trendBuckets[$key] = [
                 'key' => $key,
                 'label' => mb_substr($day->locale('id')->translatedFormat('D'), 0, 3),
-                'fullLabel' => $day->locale('id')->translatedFormat('d M'),
+                'fullLabel' => mb_strtoupper(mb_substr($fullLabel, 0, 1)).mb_substr($fullLabel, 1),
                 'revenue' => 0,
                 'count' => 0,
             ];
@@ -171,6 +314,7 @@ class BuildAdminDashboard
             ],
             'stockAlerts' => $stockAlerts,
             'topMenus' => $topMenus,
+            'topMenusSummary' => $topMenusSummary,
             'trend7Days' => array_values($trendBuckets),
             'recentOrders' => $recentOrders,
         ];

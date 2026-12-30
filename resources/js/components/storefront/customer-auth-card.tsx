@@ -116,47 +116,12 @@ export function CustomerAuthActions({
     const signingIn = mode === 'login';
     const submitLabel = signingIn ? 'Masuk' : 'Buat akun';
     const busyLabel = signingIn ? 'Sedang masuk…' : 'Membuat akun…';
+    const googleLabel = signingIn
+        ? 'Masuk dengan Google'
+        : 'Daftar dengan Google';
 
     return (
         <>
-            <div className="ola-auth-social">
-                <div>
-                    {googleEnabled ? (
-                        <a
-                            href={start.url()}
-                            aria-label="Lanjutkan dengan Google"
-                        >
-                            <img src="/ola-toast/auth-google.svg" alt="" />
-                        </a>
-                    ) : (
-                        <button
-                            type="button"
-                            disabled
-                            aria-label="Google belum tersedia"
-                        >
-                            <img src="/ola-toast/auth-google.svg" alt="" />
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        disabled
-                        aria-label="Facebook belum tersedia"
-                    >
-                        <img src="/ola-toast/auth-facebook.svg" alt="" />
-                    </button>
-                    <button
-                        type="button"
-                        disabled
-                        aria-label="Apple belum tersedia"
-                    >
-                        <img src="/ola-toast/auth-apple.svg" alt="" />
-                    </button>
-                </div>
-                <p>
-                    {signingIn ? 'atau masuk' : 'atau daftar'} dengan akun
-                    favoritmu
-                </p>
-            </div>
             <div className="ola-auth-actions">
                 {switchHref && (
                     <Link href={switchHref} className="ola-auth-switch">
@@ -171,6 +136,32 @@ export function CustomerAuthActions({
                     {processing ? busyLabel : submitLabel}
                     <img src="/ola-toast/auth-arrow.svg" alt="" />
                 </Button>
+            </div>
+            <div className="ola-auth-social">
+                <div className="ola-auth-divider" aria-hidden="true">
+                    <span>atau</span>
+                </div>
+                {googleEnabled ? (
+                    <a href={start.url()} className="ola-auth-google-btn">
+                        <img src="/ola-toast/auth-google.svg" alt="" />
+                        <span>{googleLabel}</span>
+                    </a>
+                ) : (
+                    <>
+                        <button
+                            type="button"
+                            disabled
+                            className="ola-auth-google-btn"
+                            aria-label="Google belum tersedia"
+                        >
+                            <img src="/ola-toast/auth-google.svg" alt="" />
+                            <span>{googleLabel}</span>
+                        </button>
+                        <p className="ola-auth-google-note">
+                            Login dengan Google belum tersedia saat ini.
+                        </p>
+                    </>
+                )}
             </div>
         </>
     );

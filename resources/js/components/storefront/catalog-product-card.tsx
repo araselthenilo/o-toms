@@ -1,7 +1,7 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { Content } from '@radix-ui/react-dialog';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { OlaSelect } from '@/components/ola-select';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,12 +48,14 @@ export function CatalogProductCard({
     canOrder,
     requiresLogin,
     showCategory,
+    onDialogOpenChange,
 }: {
     menu: Menu;
     toppings: Topping[];
     canOrder: boolean;
     requiresLogin: boolean;
     showCategory?: boolean;
+    onDialogOpenChange?: (open: boolean) => void;
 }) {
     const { url } = usePage();
     const search = catalogSearch(url).searchParams;
@@ -71,6 +73,15 @@ export function CatalogProductCard({
     const desiredQuantity = resuming ? Number(search.get('quantity')) : 1;
     const requestedToppings = resuming ? search.getAll('topping') : [];
     const [open, setOpen] = useState(resuming);
+
+    useEffect(() => {
+        if (!resuming) return;
+        onDialogOpenChange?.(true);
+        return () => {
+            onDialogOpenChange?.(false);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const form = useForm({
         variant_id: initial?.id ?? null,
         quantity:
@@ -131,6 +142,7 @@ export function CatalogProductCard({
             open={open}
             onOpenChange={(next) => {
                 setOpen(next);
+                onDialogOpenChange?.(next);
                 if (!next && resuming) {
                     const clean = catalogSearch(url);
                     ['product', 'variant', 'quantity', 'topping'].forEach(

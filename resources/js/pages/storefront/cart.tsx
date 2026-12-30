@@ -1,7 +1,7 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { ActionLink } from '@/components/storefront/action-link';
 import { formatRupiah } from '@/components/storefront/product-card';
 import { Button } from '@/components/ui/button';
 import {
@@ -118,6 +118,7 @@ function CheckoutDialog({
                                 Nomor telepon
                                 <input
                                     type="tel"
+                                    inputMode="tel"
                                     autoComplete="tel"
                                     required
                                     maxLength={32}
@@ -173,7 +174,6 @@ export default function Cart({
 }) {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
-    const [promoMessage, setPromoMessage] = useState('');
     const selected = lines.filter((line) => line.selected);
     const subtotal = selected.reduce((sum, line) => sum + line.total, 0);
 
@@ -364,30 +364,6 @@ export default function Cart({
                                     <dd>{formatRupiah(0)}</dd>
                                 </div>
                             </dl>
-                            <form
-                                className="ola-cart-promo"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    setPromoMessage(
-                                        'Saat ini belum ada kode promo yang aktif.',
-                                    );
-                                }}
-                            >
-                                <label htmlFor="promo">Kode promo</label>
-                                <div>
-                                    <input
-                                        id="promo"
-                                        placeholder="Coba HANGAT10"
-                                        maxLength={50}
-                                        required
-                                        onChange={() => setPromoMessage('')}
-                                    />
-                                    <button type="submit">Pakai</button>
-                                </div>
-                                {promoMessage && (
-                                    <p role="status">{promoMessage}</p>
-                                )}
-                            </form>
                             <div className="ola-cart-total">
                                 <span>Total</span>
                                 <strong>{formatRupiah(subtotal)}</strong>
@@ -413,9 +389,22 @@ export default function Cart({
                         </aside>
                     </div>
                 ) : (
-                    <div className="ola-shop-empty">
-                        <p>Keranjangmu masih kosong.</p>
-                        <ActionLink href={shop.url()}>Lihat menu</ActionLink>
+                    <div className="ola-cart-empty">
+                        <div className="ola-cart-empty-icon" aria-hidden="true">
+                            <ShoppingBag size={36} strokeWidth={1.75} />
+                        </div>
+                        <h2>Keranjangmu masih kosong</h2>
+                        <p>
+                            Yuk, pilih roti bakar hangat favoritmu dari menu Ola
+                            Toast.
+                        </p>
+                        <Link
+                            href={shop.url()}
+                            className="ola-button ola-cart-empty-cta"
+                        >
+                            <span>Jelajahi Menu</span>
+                            <ArrowRight size={18} aria-hidden="true" />
+                        </Link>
                     </div>
                 )}
             </main>

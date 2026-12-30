@@ -13,6 +13,7 @@ type OlaSelectProps = {
     ariaLabel?: string;
     value: string;
     onValueChange: (value: string) => void;
+    onOpenChange?: (open: boolean) => void;
     options: OlaSelectOption[];
     placeholder?: string;
     disabled?: boolean;
@@ -24,6 +25,7 @@ export function OlaSelect({
     ariaLabel,
     value,
     onValueChange,
+    onOpenChange,
     options,
     placeholder = 'Pilih opsi',
     disabled,
@@ -33,6 +35,7 @@ export function OlaSelect({
         <SelectPrimitive.Root
             value={value}
             onValueChange={onValueChange}
+            onOpenChange={onOpenChange}
             disabled={disabled}
         >
             <SelectPrimitive.Trigger

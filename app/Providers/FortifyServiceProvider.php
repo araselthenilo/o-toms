@@ -5,16 +5,21 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\RememberStorefrontPage;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
+use Laravel\Passkeys\Passkeys;
 use Symfony\Component\HttpFoundation\Response;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -45,19 +50,75 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
 
-        $this->app->instance(LoginResponse::class, new class implements LoginResponse
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $email = $request->input(Fortify::username());
+            $password = $request->input('password');
+
+            if (! is_string($email) || ! is_string($password) || $email === '') {
+                return null;
+            }
+
+            $user = User::query()
+                ->where('email', Str::lower($email))
+                ->first();
+
+            if (! $user || ! $user->is_active || ! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            return $user;
+        });
+
+        Passkeys::authorizeLoginUsing(
+            fn (Request $request, $user): bool => (bool) $user->is_active,
+        );
+
+        $homeFor = fn (?User $user): string => $this->homePathFor($user);
+
+        $this->app->instance(LoginResponse::class, new class($homeFor) implements LoginResponse
         {
+            public function __construct(private \Closure $homeFor) {}
+
             public function toResponse($request): Response
             {
-                $home = $request->user()?->role === 'admin'
-                    ? route('otoms.admin.dashboard', absolute: false)
-                    : Fortify::redirects('login');
-
                 return $request->wantsJson()
                     ? response()->json(['two_factor' => false])
-                    : redirect()->intended($home);
+                    : redirect()->intended(($this->homeFor)($request->user()));
             }
         });
+
+        $this->app->instance(TwoFactorLoginResponse::class, new class($homeFor) implements TwoFactorLoginResponse
+        {
+            public function __construct(private \Closure $homeFor) {}
+
+            public function toResponse($request): Response
+            {
+                return $request->wantsJson()
+                    ? response()->noContent()
+                    : redirect()->intended(($this->homeFor)($request->user()));
+            }
+        });
+
+        $this->app->instance(PasskeyLoginResponse::class, new class($homeFor) implements PasskeyLoginResponse
+        {
+            public function __construct(private \Closure $homeFor) {}
+
+            public function toResponse($request): Response
+            {
+                $target = redirect()->intended(($this->homeFor)($request->user()));
+
+                return $request->wantsJson()
+                    ? response()->json(['redirect' => $target->getTargetUrl()])
+                    : $target;
+            }
+        });
+    }
+
+    private function homePathFor(?User $user): string
+    {
+        return $user?->role === 'admin'
+            ? route('otoms.admin.dashboard', absolute: false)
+            : route('otoms.shop', absolute: false);
     }
 
     /**

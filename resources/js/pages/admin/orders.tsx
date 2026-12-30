@@ -1,16 +1,35 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    Banknote,
+    Bike,
+    Check,
     CheckCircle2,
     ChefHat,
+    ChevronLeft,
+    ChevronRight,
+    Clock,
+    Copy,
+    Flame,
+    Globe,
+    MessageSquareText,
+    PackageCheck,
     Plus,
+    QrCode,
     Receipt,
     RefreshCw,
+    ShoppingBag,
     Store,
     Trash2,
     Truck,
+    Utensils,
     XCircle,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {
+    QuantityStepper,
+    RupiahInput,
+} from '@/components/admin/numeric-inputs';
+import { LiveSyncToast } from '@/components/live-sync-toast';
 import { OlaSelect } from '@/components/ola-select';
 import { formatRupiah } from '@/components/storefront/product-card';
 import {
@@ -20,6 +39,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useLiveSync } from '@/hooks/use-live-sync';
 import { AdminLayout } from '@/layouts/admin-layout';
 
 type OrderItemRow = {
@@ -108,19 +128,91 @@ const orderDate = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Makassar',
 });
 
-function fulfillmentLabel(type: OrderRow['fulfillmentType']): string {
-    if (type === 'dine_in') return 'Dine-in';
-    if (type === 'delivery') return 'Delivery';
-    return 'Pickup';
+function formatShortOrderCode(orderNumber: string): string {
+    const clean = orderNumber.trim();
+    if (clean.length <= 10) return `#${clean}`;
+    const suffix = clean.slice(-6);
+    if (clean.toUpperCase().startsWith('OT-')) {
+        return `#OT-…${suffix}`;
+    }
+    return `#…${suffix}`;
 }
 
-function statusBadgeClass(status: string): string {
-    if (status === 'completed') return 'is-ok';
-    if (status === 'cancelled') return 'is-out';
-    if (status === 'awaiting_payment' || status === 'payment_review') {
-        return 'is-low';
+function fulfillmentMeta(type: OrderRow['fulfillmentType']): {
+    label: string;
+    className: string;
+    icon: typeof ShoppingBag;
+} {
+    if (type === 'dine_in') {
+        return {
+            label: 'Dine-in',
+            className: 'is-dine-in',
+            icon: Utensils,
+        };
     }
-    return 'is-muted';
+    if (type === 'delivery') {
+        return {
+            label: 'Delivery',
+            className: 'is-delivery',
+            icon: Bike,
+        };
+    }
+    return {
+        label: 'Pickup',
+        className: 'is-pickup',
+        icon: ShoppingBag,
+    };
+}
+
+function paymentMeta(method: OrderRow['paymentMethod']): {
+    label: string;
+    className: string;
+    icon: typeof QrCode;
+} {
+    if (method === 'cash') {
+        return {
+            label: 'Tunai',
+            className: 'is-cash',
+            icon: Banknote,
+        };
+    }
+    if (method === 'qris') {
+        return {
+            label: 'QRIS',
+            className: 'is-qris',
+            icon: QrCode,
+        };
+    }
+    return {
+        label: method.toUpperCase(),
+        className: 'is-neutral',
+        icon: Receipt,
+    };
+}
+
+function statusMeta(status: string): {
+    className: string;
+    icon: typeof Clock;
+} {
+    switch (status) {
+        case 'awaiting_payment':
+        case 'payment_review':
+            return { className: 'is-awaiting', icon: Clock };
+        case 'queued':
+            return { className: 'is-queued', icon: ChefHat };
+        case 'preparing':
+            return { className: 'is-preparing', icon: Flame };
+        case 'ready':
+            return { className: 'is-ready', icon: PackageCheck };
+        case 'out_for_delivery':
+            return { className: 'is-delivery', icon: Truck };
+        case 'completed':
+            return { className: 'is-ok', icon: CheckCircle2 };
+        case 'cancelled':
+            return { className: 'is-out', icon: XCircle };
+        default:
+            return { className: 'is-queued', icon: Clock };
+    }
 }
 
 function generateUuid(fallback: string): string {
@@ -156,6 +248,75 @@ export default function AdminOrders({
     const [cancelTarget, setCancelTarget] = useState<OrderRow | null>(null);
     const [busyOrderId, setBusyOrderId] = useState<number | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [copiedOrderId, setCopiedOrderId] = useState<number | null>(null);
+    const [expandedCodes, setExpandedCodes] = useState<Record<number, boolean>>(
+        {},
+    );
+    const copyTimerRef = useRef<number | null>(null);
+
+    function toggleExpandOrderCode(orderId: number) {
+        setExpandedCodes((prev) => ({
+            ...prev,
+            [orderId]: !prev[orderId],
+        }));
+    }
+
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current !== null) {
+                window.clearTimeout(copyTimerRef.current);
+            }
+        };
+    }, []);
+
+    function copyOrderNumber(order: OrderRow) {
+        const text = order.orderNumber;
+
+        const markCopied = () => {
+            setCopiedOrderId(order.id);
+            if (copyTimerRef.current !== null) {
+                window.clearTimeout(copyTimerRef.current);
+            }
+            copyTimerRef.current = window.setTimeout(() => {
+                setCopiedOrderId((current) =>
+                    current === order.id ? null : current,
+                );
+            }, 1800);
+        };
+
+        if (
+            typeof navigator !== 'undefined' &&
+            navigator.clipboard &&
+            typeof navigator.clipboard.writeText === 'function'
+        ) {
+            navigator.clipboard
+                .writeText(text)
+                .then(markCopied)
+                .catch(() => {
+                    fallbackCopy(text, markCopied);
+                });
+            return;
+        }
+
+        fallbackCopy(text, markCopied);
+    }
+
+    function fallbackCopy(text: string, onSuccess: () => void) {
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            onSuccess();
+        } catch {
+            // Clipboard unavailable; full code remains accessible via title tooltip.
+        }
+    }
 
     const anyModalOpen =
         createOpen ||
@@ -165,27 +326,13 @@ export default function AdminOrders({
 
     function refreshOrders() {
         if (refreshing) return;
+        sync.markLocalMutation();
         setRefreshing(true);
         router.reload({
             only: ['orders', 'summary', 'lastRefreshed'],
             onFinish: () => setRefreshing(false),
         });
     }
-
-    // Lightweight 8-second polling, paused when tab is hidden or any dialog is open.
-    useEffect(() => {
-        if (anyModalOpen) return;
-
-        const timer = window.setInterval(() => {
-            if (document.visibilityState === 'visible') {
-                router.reload({
-                    only: ['orders', 'summary', 'lastRefreshed'],
-                });
-            }
-        }, 8000);
-
-        return () => window.clearInterval(timer);
-    }, [anyModalOpen]);
 
     const createForm = useForm<{
         idempotency_key: string;
@@ -221,8 +368,61 @@ export default function AdminOrders({
         note: '',
     });
 
+    const isBusy =
+        anyModalOpen ||
+        busyOrderId !== null ||
+        createForm.processing ||
+        verifyForm.processing ||
+        rejectForm.processing ||
+        cancelForm.processing;
+
+    const liveSignature = [
+        orders.data.length,
+        summary.todayTotal,
+        summary.awaitingVerification,
+        summary.processingCount,
+        summary.completedToday,
+        orders.data
+            .map(
+                (order) =>
+                    `${order.id}:${order.orderStatus}:${order.paidAt ?? ''}`,
+            )
+            .join('|'),
+    ].join('::');
+
+    const sync = useLiveSync({
+        only: ['orders', 'summary', 'lastRefreshed'],
+        signature: liveSignature,
+        intervalMs: 10000,
+        enabled: !isBusy,
+        changeMessage: (prevSig, nextSig) => {
+            const prevParts = prevSig.split('::');
+            const nextParts = nextSig.split('::');
+            const prevCount = Number(prevParts[0] ?? 0);
+            const nextCount = Number(nextParts[0] ?? 0);
+            const prevTotal = Number(prevParts[1] ?? 0);
+            const nextTotal = Number(nextParts[1] ?? 0);
+
+            if (nextTotal > prevTotal || nextCount > prevCount) {
+                return {
+                    title: 'Pesanan Baru Masuk',
+                    description:
+                        'Daftar pesanan dan ringkasan telah diperbarui.',
+                    sound: 'order',
+                };
+            }
+
+            return {
+                title: 'Status Pesanan Diperbarui',
+                description: 'Perubahan status atau pembayaran telah dimuat.',
+                sound: 'status',
+            };
+        },
+    });
+
     function runStatusTransition(order: OrderRow, toStatus: string) {
         if (busyOrderId !== null) return;
+        sync.markLocalMutation();
         setBusyOrderId(order.id);
         router.patch(
             `/admin/orders/${order.orderNumber}/status`,
@@ -243,6 +443,7 @@ export default function AdminOrders({
     function submitCancel(event: FormEvent) {
         event.preventDefault();
         if (!cancelTarget || cancelForm.processing) return;
+        sync.markLocalMutation();
         cancelForm.transform((data) => ({
             to_status: 'cancelled',
             note: data.note,
@@ -331,6 +532,7 @@ export default function AdminOrders({
     function submitCreateOrder(event: FormEvent) {
         event.preventDefault();
         if (createForm.processing || draftLines.length === 0) return;
+        sync.markLocalMutation();
 
         createForm.transform((data) => ({
             ...data,
@@ -356,6 +558,7 @@ export default function AdminOrders({
     function submitVerify(event: FormEvent) {
         event.preventDefault();
         if (!verifyTarget || verifyForm.processing) return;
+        sync.markLocalMutation();
 
         verifyForm.post(
             `/admin/orders/${verifyTarget.orderNumber}/verify-payment`,
@@ -375,6 +578,7 @@ export default function AdminOrders({
     function submitReject(event: FormEvent) {
         event.preventDefault();
         if (!rejectTarget || rejectForm.processing) return;
+        sync.markLocalMutation();
 
         rejectForm.post(
             `/admin/orders/${rejectTarget.orderNumber}/reject-payment`,
@@ -469,7 +673,9 @@ export default function AdminOrders({
             </section>
 
             {/* Daftar Pesanan Panel matching Figma 121:756 */}
-            <section className="ola-admin-panel">
+            <section
+                className={`ola-admin-panel${sync.justUpdated ? ' ola-sync-updated' : ''}`}
+            >
                 <div className="ola-admin-panel-header">
                     <div>
                         <h2 className="ola-admin-panel-title">
@@ -520,302 +726,399 @@ export default function AdminOrders({
                         </p>
                     )}
 
-                    {orders.data.map((order) => (
-                        <article
-                            key={order.id}
-                            className="ola-admin-order-row"
-                        >
-                            <div className="ola-admin-order-top">
-                                <div>
-                                    <div className="ola-admin-order-meta">
-                                        <strong style={{ fontSize: 16 }}>
-                                            #{order.orderNumber}
-                                        </strong>
-                                        <span className="ola-admin-badge is-muted">
-                                            {order.salesChannel === 'on_site' ? (
-                                                <>
-                                                    <Store
-                                                        size={11}
-                                                        style={{ marginRight: 4 }}
-                                                    />
-                                                    Kasir
-                                                </>
-                                            ) : (
-                                                'Online'
-                                            )}
-                                        </span>
-                                        <span className="ola-admin-badge is-muted">
-                                            {order.paymentMethod === 'cash'
-                                                ? 'Tunai'
-                                                : 'QRIS'}
-                                        </span>
-                                        <span className="ola-admin-badge is-muted">
-                                            {fulfillmentLabel(
-                                                order.fulfillmentType,
-                                            )}
-                                        </span>
-                                        <span
-                                            className={`ola-admin-badge ${statusBadgeClass(order.orderStatus)}`}
-                                        >
-                                            {order.statusLabel}
-                                        </span>
-                                    </div>
-                                    <p
-                                        className="ola-admin-menu-sub"
-                                        style={{ marginTop: 6 }}
-                                    >
-                                        {order.customerName}
-                                        {order.deliveryPhone
-                                            ? ` · ${order.deliveryPhone}`
-                                            : ''}
-                                        {order.createdAt
-                                            ? ` · ${orderDate.format(new Date(order.createdAt))}`
-                                            : ''}
-                                    </p>
-                                </div>
+                    {orders.data.map((order) => {
+                        const statusInfo = statusMeta(order.orderStatus);
+                        const StatusIcon = statusInfo.icon;
+                        const paymentInfo = paymentMeta(order.paymentMethod);
+                        const PaymentIcon = paymentInfo.icon;
+                        const fulfillmentInfo = fulfillmentMeta(
+                            order.fulfillmentType,
+                        );
+                        const FulfillmentIcon = fulfillmentInfo.icon;
+                        const isCopied = copiedOrderId === order.id;
+                        const isExpanded = Boolean(expandedCodes[order.id]);
 
-                                <div
-                                    style={{
-                                        textAlign: 'right',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'flex-end',
-                                        gap: 8,
-                                    }}
-                                >
-                                    <strong
-                                        style={{
-                                            fontFamily:
-                                                'var(--ola-display-font)',
-                                            fontSize: 24,
-                                            lineHeight: 1,
-                                        }}
-                                    >
-                                        {formatRupiah(order.totalPrice)}
-                                    </strong>
-
-                                    <div className="ola-admin-row-actions">
-                                        {order.canReject && (
+                        return (
+                            <article
+                                key={order.id}
+                                className="ola-admin-order-row"
+                            >
+                                <div className="ola-admin-order-top">
+                                    <div className="ola-admin-order-head-left">
+                                        <div className="ola-admin-order-id-row">
                                             <button
                                                 type="button"
-                                                className="ola-admin-btn-ghost-danger"
+                                                className={`ola-admin-order-code ola-admin-order-code-btn${isExpanded ? ' is-expanded' : ''}`}
+                                                aria-expanded={isExpanded}
+                                                aria-label={
+                                                    isExpanded
+                                                        ? `Ringkas kode pesanan ${order.orderNumber}`
+                                                        : `Tampilkan kode lengkap pesanan ${order.orderNumber}`
+                                                }
+                                                title={
+                                                    isExpanded
+                                                        ? 'Klik untuk ringkas kode pesanan'
+                                                        : 'Klik untuk lihat kode lengkap'
+                                                }
                                                 onClick={() =>
-                                                    openRejectModal(order)
+                                                    toggleExpandOrderCode(
+                                                        order.id,
+                                                    )
                                                 }
                                             >
-                                                <XCircle size={15} />
-                                                <span>Tolak</span>
+                                                <span>
+                                                    {isExpanded
+                                                        ? `#${order.orderNumber}`
+                                                        : formatShortOrderCode(
+                                                              order.orderNumber,
+                                                          )}
+                                                </span>
+                                                {isExpanded ? (
+                                                    <ChevronLeft
+                                                        size={12}
+                                                        aria-hidden="true"
+                                                    />
+                                                ) : (
+                                                    <ChevronRight
+                                                        size={12}
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
                                             </button>
-                                        )}
-                                        {order.canVerify &&
-                                            order.orderStatus ===
-                                                'awaiting_payment' && (
+                                            <button
+                                                type="button"
+                                                className={`ola-admin-copy-btn${isCopied ? ' is-copied' : ''}`}
+                                                onClick={() =>
+                                                    copyOrderNumber(order)
+                                                }
+                                                title={
+                                                    isCopied
+                                                        ? 'Kode pesanan disalin!'
+                                                        : `Salin kode lengkap: #${order.orderNumber}`
+                                                }
+                                                aria-label={
+                                                    isCopied
+                                                        ? 'Kode pesanan disalin'
+                                                        : `Salin kode pesanan ${order.orderNumber}`
+                                                }
+                                            >
+                                                {isCopied ? (
+                                                    <Check size={13} />
+                                                ) : (
+                                                    <Copy size={13} />
+                                                )}
+                                            </button>
+                                            <span
+                                                className={`ola-admin-badge ola-admin-status-badge ${statusInfo.className}`}
+                                            >
+                                                <StatusIcon
+                                                    size={13}
+                                                    strokeWidth={2.25}
+                                                />
+                                                <span>{order.statusLabel}</span>
+                                            </span>
+                                        </div>
+
+                                        <div className="ola-admin-order-meta">
+                                            <span
+                                                className={`ola-admin-meta-pill ${order.salesChannel === 'on_site' ? 'is-onsite' : 'is-online'}`}
+                                            >
+                                                {order.salesChannel ===
+                                                'on_site' ? (
+                                                    <>
+                                                        <Store size={11} />
+                                                        <span>On-site</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Globe size={11} />
+                                                        <span>Online</span>
+                                                    </>
+                                                )}
+                                            </span>
+                                            <span
+                                                className={`ola-admin-meta-pill ${paymentInfo.className}`}
+                                            >
+                                                <PaymentIcon size={11} />
+                                                <span>{paymentInfo.label}</span>
+                                            </span>
+                                            <span
+                                                className={`ola-admin-meta-pill ${fulfillmentInfo.className}`}
+                                            >
+                                                <FulfillmentIcon size={11} />
+                                                <span>
+                                                    {fulfillmentInfo.label}
+                                                </span>
+                                            </span>
+
+                                            <span
+                                                className="ola-admin-order-meta-sep"
+                                                aria-hidden="true"
+                                            >
+                                                ·
+                                            </span>
+
+                                            <p className="ola-admin-order-customer">
+                                                <strong>
+                                                    {order.customerName}
+                                                </strong>
+                                                {order.deliveryPhone
+                                                    ? ` · ${order.deliveryPhone}`
+                                                    : ''}
+                                                {order.createdAt
+                                                    ? ` · ${orderDate.format(new Date(order.createdAt))}`
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="ola-admin-order-head-right">
+                                        <strong className="ola-admin-order-total">
+                                            {formatRupiah(order.totalPrice)}
+                                        </strong>
+
+                                        <div className="ola-admin-row-actions ola-admin-order-actions">
+                                            {order.orderStatus !==
+                                                'cancelled' && (
+                                                <a
+                                                    href={`/admin/orders/${order.orderNumber}/receipt`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="ola-admin-btn-ghost ola-admin-order-receipt-btn"
+                                                    title={`Lihat / cetak struk #${order.orderNumber}`}
+                                                    aria-label={`Lihat / cetak struk pesanan ${order.orderNumber}`}
+                                                >
+                                                    <Receipt size={14} />
+                                                    <span>Struk</span>
+                                                </a>
+                                            )}
+                                            {order.canReject && (
                                                 <button
                                                     type="button"
-                                                    className="ola-admin-btn-primary"
-                                                    style={{
-                                                        minHeight: 38,
-                                                        padding: '0 16px',
-                                                        fontSize: 13,
-                                                    }}
+                                                    className="ola-admin-btn-ghost-danger ola-admin-order-cancel-btn"
                                                     onClick={() =>
-                                                        openVerifyModal(order)
+                                                        openRejectModal(order)
                                                     }
                                                 >
-                                                    <CheckCircle2 size={15} />
-                                                    <span>
-                                                        Verifikasi Bayar
-                                                    </span>
+                                                    <XCircle size={14} />
+                                                    <span>Tolak</span>
                                                 </button>
                                             )}
+                                            {order.canVerify &&
+                                                order.orderStatus ===
+                                                    'awaiting_payment' && (
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-btn-primary ola-admin-order-action-btn"
+                                                        onClick={() =>
+                                                            openVerifyModal(
+                                                                order,
+                                                            )
+                                                        }
+                                                    >
+                                                        <CheckCircle2
+                                                            size={14}
+                                                        />
+                                                        <span>
+                                                            Verifikasi Bayar
+                                                        </span>
+                                                    </button>
+                                                )}
 
-                                        {order.orderStatus === 'queued' && (
-                                            <>
+                                            {order.orderStatus === 'queued' && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-btn-ghost-danger ola-admin-order-cancel-btn"
+                                                        disabled={
+                                                            busyOrderId ===
+                                                            order.id
+                                                        }
+                                                        onClick={() =>
+                                                            openCancelModal(
+                                                                order,
+                                                            )
+                                                        }
+                                                    >
+                                                        <XCircle size={14} />
+                                                        <span>Batalkan</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-btn-primary ola-admin-order-action-btn"
+                                                        disabled={
+                                                            busyOrderId ===
+                                                            order.id
+                                                        }
+                                                        onClick={() =>
+                                                            runStatusTransition(
+                                                                order,
+                                                                'preparing',
+                                                            )
+                                                        }
+                                                    >
+                                                        <ChefHat size={14} />
+                                                        <span>
+                                                            {busyOrderId ===
+                                                            order.id
+                                                                ? 'Memproses...'
+                                                                : 'Mulai Buat'}
+                                                        </span>
+                                                    </button>
+                                                </>
+                                            )}
+
+                                            {order.orderStatus ===
+                                                'preparing' && (
                                                 <button
                                                     type="button"
-                                                    className="ola-admin-btn-ghost-danger"
-                                                    disabled={
-                                                        busyOrderId === order.id
-                                                    }
-                                                    onClick={() =>
-                                                        openCancelModal(order)
-                                                    }
-                                                >
-                                                    <XCircle size={15} />
-                                                    <span>Batalkan</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="ola-admin-btn-primary"
-                                                    style={{
-                                                        minHeight: 38,
-                                                        padding: '0 16px',
-                                                        fontSize: 13,
-                                                    }}
+                                                    className="ola-admin-btn-primary ola-admin-order-action-btn"
                                                     disabled={
                                                         busyOrderId === order.id
                                                     }
                                                     onClick={() =>
                                                         runStatusTransition(
                                                             order,
-                                                            'preparing',
+                                                            'ready',
                                                         )
                                                     }
                                                 >
-                                                    <ChefHat size={15} />
+                                                    <PackageCheck size={14} />
                                                     <span>
                                                         {busyOrderId ===
                                                         order.id
                                                             ? 'Memproses...'
-                                                            : 'Mulai Buat'}
+                                                            : 'Tandai Siap'}
                                                     </span>
                                                 </button>
-                                            </>
-                                        )}
+                                            )}
 
-                                        {order.orderStatus === 'preparing' && (
-                                            <button
-                                                type="button"
-                                                className="ola-admin-btn-primary"
-                                                style={{
-                                                    minHeight: 38,
-                                                    padding: '0 16px',
-                                                    fontSize: 13,
-                                                }}
-                                                disabled={
-                                                    busyOrderId === order.id
-                                                }
-                                                onClick={() =>
-                                                    runStatusTransition(
-                                                        order,
-                                                        'ready',
-                                                    )
-                                                }
-                                            >
-                                                <CheckCircle2 size={15} />
-                                                <span>
-                                                    {busyOrderId === order.id
-                                                        ? 'Memproses...'
-                                                        : 'Tandai Siap'}
-                                                </span>
-                                            </button>
-                                        )}
+                                            {order.orderStatus === 'ready' && (
+                                                <button
+                                                    type="button"
+                                                    className="ola-admin-btn-primary ola-admin-order-action-btn"
+                                                    disabled={
+                                                        busyOrderId === order.id
+                                                    }
+                                                    onClick={() =>
+                                                        runStatusTransition(
+                                                            order,
+                                                            order.fulfillmentType ===
+                                                                'delivery'
+                                                                ? 'out_for_delivery'
+                                                                : 'completed',
+                                                        )
+                                                    }
+                                                >
+                                                    {order.fulfillmentType ===
+                                                    'delivery' ? (
+                                                        <Truck size={14} />
+                                                    ) : (
+                                                        <CheckCircle2
+                                                            size={14}
+                                                        />
+                                                    )}
+                                                    <span>
+                                                        {busyOrderId ===
+                                                        order.id
+                                                            ? 'Memproses...'
+                                                            : order.fulfillmentType ===
+                                                                'delivery'
+                                                              ? 'Kirim Pesanan'
+                                                              : 'Selesaikan'}
+                                                    </span>
+                                                </button>
+                                            )}
 
-                                        {order.orderStatus === 'ready' && (
-                                            <button
-                                                type="button"
-                                                className="ola-admin-btn-primary"
-                                                style={{
-                                                    minHeight: 38,
-                                                    padding: '0 16px',
-                                                    fontSize: 13,
-                                                }}
-                                                disabled={
-                                                    busyOrderId === order.id
-                                                }
-                                                onClick={() =>
-                                                    runStatusTransition(
-                                                        order,
-                                                        order.fulfillmentType ===
-                                                            'delivery'
-                                                            ? 'out_for_delivery'
-                                                            : 'completed',
-                                                    )
-                                                }
-                                            >
-                                                {order.fulfillmentType ===
-                                                'delivery' ? (
-                                                    <Truck size={15} />
-                                                ) : (
-                                                    <CheckCircle2 size={15} />
-                                                )}
-                                                <span>
-                                                    {busyOrderId === order.id
-                                                        ? 'Memproses...'
-                                                        : order.fulfillmentType ===
-                                                            'delivery'
-                                                          ? 'Kirim Pesanan'
-                                                          : 'Selesaikan'}
-                                                </span>
-                                            </button>
-                                        )}
-
-                                        {order.orderStatus ===
-                                            'out_for_delivery' && (
-                                            <button
-                                                type="button"
-                                                className="ola-admin-btn-primary"
-                                                style={{
-                                                    minHeight: 38,
-                                                    padding: '0 16px',
-                                                    fontSize: 13,
-                                                }}
-                                                disabled={
-                                                    busyOrderId === order.id
-                                                }
-                                                onClick={() =>
-                                                    runStatusTransition(
-                                                        order,
-                                                        'completed',
-                                                    )
-                                                }
-                                            >
-                                                <CheckCircle2 size={15} />
-                                                <span>
-                                                    {busyOrderId === order.id
-                                                        ? 'Memproses...'
-                                                        : 'Selesaikan'}
-                                                </span>
-                                            </button>
-                                        )}
+                                            {order.orderStatus ===
+                                                'out_for_delivery' && (
+                                                <button
+                                                    type="button"
+                                                    className="ola-admin-btn-primary ola-admin-order-action-btn"
+                                                    disabled={
+                                                        busyOrderId === order.id
+                                                    }
+                                                    onClick={() =>
+                                                        runStatusTransition(
+                                                            order,
+                                                            'completed',
+                                                        )
+                                                    }
+                                                >
+                                                    <CheckCircle2 size={14} />
+                                                    <span>
+                                                        {busyOrderId ===
+                                                        order.id
+                                                            ? 'Memproses...'
+                                                            : 'Selesaikan'}
+                                                    </span>
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className="ola-admin-order-items">
-                                {order.items.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="ola-admin-order-item-line"
-                                    >
-                                        <span>
-                                            <strong>
-                                                {item.quantity}× {item.menuName}
-                                            </strong>{' '}
-                                            ({item.size})
-                                            {item.toppings.length > 0 &&
-                                                ` + ${item.toppings.join(', ')}`}
-                                        </span>
-                                        <span>
-                                            {formatRupiah(item.subtotalPrice)}
-                                        </span>
-                                    </div>
-                                ))}
-                                {order.customNote && (
-                                    <p
-                                        style={{
-                                            marginTop: 6,
-                                            padding: '8px 12px',
-                                            borderRadius: 10,
-                                            background: 'var(--ola-gold)',
-                                            color: 'var(--ola-brown)',
-                                            fontSize: 13,
-                                            fontWeight: 700,
-                                        }}
-                                    >
-                                        <Receipt
-                                            size={13}
-                                            style={{
-                                                display: 'inline',
-                                                marginRight: 5,
-                                            }}
-                                        />
-                                        Catatan: {order.customNote}
-                                    </p>
-                                )}
-                            </div>
-                        </article>
-                    ))}
+                                <div className="ola-admin-order-items">
+                                    {order.items.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="ola-admin-order-item-line"
+                                        >
+                                            <div className="ola-admin-order-item-main">
+                                                <div className="ola-admin-order-item-primary">
+                                                    <strong className="ola-admin-order-item-qty">
+                                                        {item.quantity}×
+                                                    </strong>
+                                                    <strong className="ola-admin-order-item-name">
+                                                        {item.menuName}
+                                                    </strong>
+                                                    <span className="ola-admin-size-pill">
+                                                        {item.size}
+                                                    </span>
+                                                </div>
+
+                                                {item.toppings.length > 0 && (
+                                                    <div className="ola-admin-order-item-toppings">
+                                                        <span className="ola-admin-order-topping-prefix">
+                                                            +
+                                                        </span>
+                                                        {item.toppings.map(
+                                                            (topping, idx) => (
+                                                                <span
+                                                                    key={`${item.id}-${topping}-${idx}`}
+                                                                    className="ola-admin-order-topping-tag"
+                                                                >
+                                                                    {topping}
+                                                                </span>
+                                                            ),
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <span className="ola-admin-order-item-price">
+                                                {formatRupiah(
+                                                    item.subtotalPrice,
+                                                )}
+                                            </span>
+                                        </div>
+                                    ))}
+                                    {order.customNote && (
+                                        <div className="ola-admin-order-note">
+                                            <MessageSquareText
+                                                size={14}
+                                                className="ola-admin-order-note-icon"
+                                            />
+                                            <p className="ola-admin-order-note-text">
+                                                <strong>Catatan:</strong>{' '}
+                                                {order.customNote}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </article>
+                        );
+                    })}
                 </div>
 
                 {(orders.prev_page_url || orders.next_page_url) && (
@@ -854,7 +1157,7 @@ export default function AdminOrders({
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>
                 <DialogContent
                     className="ola-admin-dialog"
-                    style={{ maxWidth: 640, maxHeight: '90vh', overflowY: 'auto' }}
+                    style={{ maxWidth: 640 }}
                 >
                     <DialogHeader>
                         <DialogTitle>Tambah Pesanan Kasir (On-Site)</DialogTitle>
@@ -868,13 +1171,7 @@ export default function AdminOrders({
                         onSubmit={submitCreateOrder}
                         className="flex flex-col gap-4"
                     >
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr 1fr',
-                                gap: 12,
-                            }}
-                        >
+                        <div className="ola-admin-form-grid-2">
                             <div className="ola-admin-field">
                                 <label htmlFor="os-fulfillment">
                                     Tipe Layanan
@@ -970,13 +1267,7 @@ export default function AdminOrders({
                             </div>
                         )}
 
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr 1fr',
-                                gap: 12,
-                            }}
-                        >
+                        <div className="ola-admin-form-grid-2">
                             <div className="ola-admin-field">
                                 <label htmlFor="os-customer">
                                     Nama Pelanggan (opsional)
@@ -1001,7 +1292,9 @@ export default function AdminOrders({
                                 </label>
                                 <input
                                     id="os-phone"
-                                    type="text"
+                                    type="tel"
+                                    inputMode="tel"
+                                    autoComplete="tel"
                                     className="ola-admin-input"
                                     placeholder="08..."
                                     value={createForm.data.delivery_phone}
@@ -1047,14 +1340,7 @@ export default function AdminOrders({
                                     key={line.key}
                                     className="ola-admin-builder-item"
                                 >
-                                    <div
-                                        style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: '1fr 84px auto',
-                                            gap: 8,
-                                            alignItems: 'center',
-                                        }}
-                                    >
+                                    <div className="ola-admin-builder-row">
                                         <OlaSelect
                                             ariaLabel="Pilih menu dan varian"
                                             value={line.variant_id}
@@ -1072,23 +1358,19 @@ export default function AdminOrders({
                                                 }),
                                             )}
                                         />
-                                        <input
-                                            type="number"
+                                        <QuantityStepper
+                                            compact
                                             min={1}
                                             max={99}
-                                            className="ola-admin-input"
                                             value={line.quantity}
-                                            onChange={(e) =>
+                                            onChange={(nextValue) =>
                                                 updateDraftLine(line.key, {
-                                                    quantity: Math.max(
-                                                        1,
-                                                        Number.parseInt(
-                                                            e.target.value,
-                                                            10,
-                                                        ) || 1,
-                                                    ),
+                                                    quantity: nextValue,
                                                 })
                                             }
+                                            ariaLabel="Kuantitas item"
+                                            decrementLabel="Kurangi kuantitas item"
+                                            incrementLabel="Tambah kuantitas item"
                                         />
                                         <button
                                             type="button"
@@ -1252,16 +1534,13 @@ export default function AdminOrders({
                             <label htmlFor="verify-amount">
                                 Nominal Diterima (Rp)
                             </label>
-                            <input
+                            <RupiahInput
                                 id="verify-amount"
-                                type="number"
-                                min={0}
-                                className="ola-admin-input"
                                 value={verifyForm.data.received_amount}
-                                onChange={(e) =>
+                                onChange={(nextValue) =>
                                     verifyForm.setData(
                                         'received_amount',
-                                        e.target.value,
+                                        nextValue,
                                     )
                                 }
                                 required
@@ -1401,6 +1680,10 @@ export default function AdminOrders({
                     </form>
                 </DialogContent>
             </Dialog>
+            <LiveSyncToast
+                notice={sync.notice}
+                onDismiss={sync.dismissToast}
+            />
         </AdminLayout>
     );
 }

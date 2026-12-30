@@ -12,12 +12,13 @@ use App\Http\Controllers\Otoms\NotificationController;
 use App\Http\Controllers\Otoms\PaymentController;
 use App\Http\Controllers\Otoms\ShopController;
 use App\Http\Controllers\Otoms\StorefrontController;
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\RequireOtomsRole;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/shop', [ShopController::class, 'index'])->name('otoms.shop');
 
-Route::name('otoms.')->middleware(['auth', RequireOtomsRole::class.':customer'])->group(function (): void {
+Route::name('otoms.')->middleware(['auth', EnsureAccountIsActive::class, RequireOtomsRole::class.':customer'])->group(function (): void {
     Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
     Route::post('/cart/items', [ShopController::class, 'add'])->name('cart.add');
     Route::patch('/cart/items/{line}', [ShopController::class, 'change'])->whereNumber('line')->name('cart.change');
@@ -29,12 +30,15 @@ Route::name('otoms.')->middleware(['auth', RequireOtomsRole::class.':customer'])
     Route::get('/orders/{order:order_number}', [ShopController::class, 'show'])->name('orders.show');
 });
 
-Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', RequireOtomsRole::class.':admin'])->group(function (): void {
+Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', EnsureAccountIsActive::class, RequireOtomsRole::class.':admin'])->group(function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/finance', [FinanceController::class, 'index'])->name('finance');
+    Route::get('/finance/export', [FinanceController::class, 'export'])->name('finance.export');
+    Route::get('/finance/print', [FinanceController::class, 'print'])->name('finance.print');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::get('/orders/{order:order_number}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
     Route::patch('/orders/{order:order_number}/status', [OrderController::class, 'transitionStatus'])->name('orders.status');
     Route::post('/orders/{order:order_number}/verify-payment', [OrderController::class, 'verifyPayment'])->name('orders.verify-payment');
     Route::post('/orders/{order:order_number}/reject-payment', [OrderController::class, 'rejectPayment'])->name('orders.reject-payment');
@@ -46,10 +50,12 @@ Route::name('otoms.admin.')->prefix('admin')->middleware(['auth', RequireOtomsRo
 
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::patch('/categories/{category}', [CategoryController::class, 'update'])->whereNumber('category')->name('categories.update');
+    Route::patch('/categories/{category}/menus', [CategoryController::class, 'assignMenus'])->whereNumber('category')->name('categories.menus');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category')->name('categories.destroy');
 
     Route::post('/menus', [MenuController::class, 'store'])->name('menus.store');
     Route::post('/menus/{menu}', [MenuController::class, 'update'])->whereNumber('menu')->name('menus.update');
+    Route::patch('/menus/{menu}/category', [MenuController::class, 'updateCategory'])->whereNumber('menu')->name('menus.category');
     Route::patch('/menus/{menu}/availability', [MenuController::class, 'toggle'])->whereNumber('menu')->name('menus.toggle');
     Route::delete('/menus/{menu}', [MenuController::class, 'destroy'])->whereNumber('menu')->name('menus.destroy');
 

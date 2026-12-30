@@ -25,8 +25,14 @@ class OrderStatusHistory extends Model
     protected static function booted(): void
     {
         static::created(function (self $change): void {
+            $order = $change->order;
+
+            if (! $order || $order->sales_channel === 'on_site') {
+                return;
+            }
+
             CustomerNotification::query()->create([
-                'customer_user_id' => $change->order->customer_user_id,
+                'customer_user_id' => $order->customer_user_id,
                 'order_status_history_id' => $change->id,
                 'category' => 'order',
                 'created_at' => $change->changed_at,

@@ -219,7 +219,8 @@ class OtomsCheckoutTest extends TestCase
                 ->has('orders.data', 0));
         $this->actingAs($other)->get(route('otoms.orders.show', $order->order_number))->assertNotFound();
         $buyer->forceFill(['is_active' => false])->save();
-        $this->actingAs($buyer)->post(route('otoms.checkout'), $payload)->assertForbidden();
+        $this->actingAs($buyer)->post(route('otoms.checkout'), $payload)->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     private function demoUser(string $role): User

@@ -28,76 +28,10 @@ class BuildFinanceReport
     {
         $nowLocal = CarbonImmutable::now(self::BUSINESS_TZ);
 
-        [$startLocal, $endLocal] = $this->resolveRange($filters, $nowLocal);
-        $startUtc = $startLocal->utc();
-        $endUtc = $endLocal->utc();
-
-        $paidBase = Order::query()
-            ->whereNotNull('paid_at')
-            ->whereNull('refunded_at')
-            ->where('order_status', '!=', OrderStatus::Cancelled->value)
-            ->whereBetween('paid_at', [$startUtc, $endUtc]);
-
-        $this->applySharedFilters($paidBase, $filters);
-
-        $totalsRow = (clone $paidBase)->toBase()
-            ->selectRaw('COALESCE(SUM(total_price), 0) as total_revenue, COUNT(*) as total_paid_orders')
-            ->first();
-
-        $totalRevenue = (int) ($totalsRow->total_revenue ?? 0);
-        $totalPaidOrders = (int) ($totalsRow->total_paid_orders ?? 0);
-        $averageOrderValue = $totalPaidOrders > 0 ? (int) round($totalRevenue / $totalPaidOrders) : 0;
-
-        $paymentSplit = (clone $paidBase)->toBase()
-            ->selectRaw("COALESCE(payment_method, 'qris') as method, COALESCE(SUM(total_price), 0) as revenue, COUNT(*) as count")
-            ->groupByRaw("COALESCE(payment_method, 'qris')")
-            ->get()
-            ->keyBy('method');
-
-        $channelSplit = (clone $paidBase)->toBase()
-            ->selectRaw('sales_channel as channel, COALESCE(SUM(total_price), 0) as revenue, COUNT(*) as count')
-            ->groupBy('sales_channel')
-            ->get()
-            ->keyBy('channel');
-
-        $paidRows = (clone $paidBase)->get(['paid_at', 'total_price']);
+        [$startLocal, $endLocal, $startUtc, $endUtc, $kpis, $paidRows] = $this->computeMetrics($filters, $nowLocal);
         $trend = $this->buildTrendSeries($paidRows, $filters['period'], $startLocal, $endLocal);
 
-        // Previous equivalent period delta (for hero badge)
-        $spanSeconds = max(86400, (int) $startLocal->diffInSeconds($endLocal) + 1);
-        $prevStartUtc = $startLocal->subSeconds($spanSeconds)->utc();
-        $prevEndUtc = $startLocal->subSecond()->utc();
-
-        $prevQuery = Order::query()
-            ->whereNotNull('paid_at')
-            ->whereNull('refunded_at')
-            ->where('order_status', '!=', OrderStatus::Cancelled->value)
-            ->whereBetween('paid_at', [$prevStartUtc, $prevEndUtc]);
-        $this->applySharedFilters($prevQuery, $filters);
-        $prevRevenue = (int) $prevQuery->sum('total_price');
-        $deltaPercent = $prevRevenue > 0
-            ? (int) round((($totalRevenue - $prevRevenue) / $prevRevenue) * 100)
-            : ($totalRevenue > 0 ? 100 : 0);
-
-        // Paginated Order History (includes all statuses matching filter, soft-delete safe)
-        $historyQuery = Order::query()
-            ->whereBetween('created_at', [$startUtc, $endUtc])
-            ->with([
-                'customer',
-                'enteredBy',
-                'paymentVerifier',
-                'items' => fn ($q) => $q->orderBy('id'),
-                'items.variant' => fn ($q) => $q->withTrashed()->with(['menu' => fn ($m) => $m->withTrashed()]),
-                'items.toppings',
-                'statusHistory.actor',
-            ])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
-
-        $this->applySharedFilters($historyQuery, $filters);
-        if ($filters['order_status'] !== 'all') {
-            $historyQuery->where('order_status', $filters['order_status']);
-        }
+        $historyQuery = $this->buildHistoryQuery($filters, $startUtc, $endUtc);
 
         $appendParams = array_filter([
             'period' => $filters['period'],
@@ -158,24 +92,206 @@ class BuildFinanceReport
                 'date_to' => $endLocal->toDateString(),
             ],
             'rangeLabel' => $this->formatRangeLabel($filters['period'], $startLocal, $endLocal),
-            'kpis' => [
-                'totalRevenue' => $totalRevenue,
-                'totalPaidOrders' => $totalPaidOrders,
-                'averageOrderValue' => $averageOrderValue,
-                'prevRevenue' => $prevRevenue,
-                'deltaPercent' => $deltaPercent,
-                'cashRevenue' => (int) ($paymentSplit->get('cash')->revenue ?? 0),
-                'cashCount' => (int) ($paymentSplit->get('cash')->count ?? 0),
-                'qrisRevenue' => (int) ($paymentSplit->get('qris')->revenue ?? 0),
-                'qrisCount' => (int) ($paymentSplit->get('qris')->count ?? 0),
-                'onlineRevenue' => (int) ($channelSplit->get('online')->revenue ?? 0),
-                'onlineCount' => (int) ($channelSplit->get('online')->count ?? 0),
-                'onSiteRevenue' => (int) ($channelSplit->get('on_site')->revenue ?? 0),
-                'onSiteCount' => (int) ($channelSplit->get('on_site')->count ?? 0),
-            ],
+            'kpis' => $kpis,
             'trend' => $trend,
             'orders' => $orders,
         ];
+    }
+
+    /**
+     * Non-paginated dataset sharing identical filters and KPI calculations for CSV export & print report.
+     *
+     * @param  array{
+     *     period: 'daily'|'monthly'|'custom',
+     *     date_from: ?string,
+     *     date_to: ?string,
+     *     sales_channel: 'all'|'online'|'on_site',
+     *     payment_method: 'all'|'cash'|'qris',
+     *     order_status: string,
+     *     search: string
+     * }  $filters
+     * @return array{
+     *     filters: array<string, mixed>,
+     *     rangeLabel: string,
+     *     generatedAt: CarbonImmutable,
+     *     kpis: array<string, int>,
+     *     orders: Collection<int, Order>
+     * }
+     */
+    public function forExport(array $filters): array
+    {
+        $nowLocal = CarbonImmutable::now(self::BUSINESS_TZ);
+
+        [$startLocal, $endLocal, $startUtc, $endUtc, $kpis] = $this->computeMetrics($filters, $nowLocal);
+        $orders = $this->buildHistoryQuery($filters, $startUtc, $endUtc, includeHistory: false)->get();
+
+        return [
+            'filters' => [
+                ...$filters,
+                'date_from' => $startLocal->toDateString(),
+                'date_to' => $endLocal->toDateString(),
+            ],
+            'rangeLabel' => $this->formatRangeLabel($filters['period'], $startLocal, $endLocal),
+            'generatedAt' => $nowLocal,
+            'kpis' => $kpis,
+            'orders' => $orders,
+        ];
+    }
+
+    public function isRecognizedRevenue(Order $order): bool
+    {
+        return $order->paid_at !== null
+            && $order->refunded_at === null
+            && $order->order_status !== OrderStatus::Cancelled;
+    }
+
+    public function formatOrderItemsSummary(Order $order): string
+    {
+        if ($order->items->isEmpty()) {
+            return '-';
+        }
+
+        return $order->items->map(function ($item): string {
+            $label = sprintf(
+                '%dx %s (%s)',
+                (int) $item->quantity,
+                (string) $item->menu_name_at_order,
+                (string) $item->size_at_order,
+            );
+
+            $toppings = $item->toppings->map(function ($topping): string {
+                $name = (string) $topping->pivot->getAttribute('topping_name_at_order');
+                $qty = (int) $topping->pivot->getAttribute('quantity_per_portion');
+
+                return $qty > 1 ? "{$name} x{$qty}" : $name;
+            })->filter()->values();
+
+            if ($toppings->isNotEmpty()) {
+                $label .= ' + '.$toppings->join(', ');
+            }
+
+            return $label;
+        })->join('; ');
+    }
+
+    /**
+     * @param  array{
+     *     period: 'daily'|'monthly'|'custom',
+     *     date_from: ?string,
+     *     date_to: ?string,
+     *     sales_channel: 'all'|'online'|'on_site',
+     *     payment_method: 'all'|'cash'|'qris',
+     *     order_status: string,
+     *     search: string
+     * }  $filters
+     * @return array{CarbonImmutable, CarbonImmutable, CarbonImmutable, CarbonImmutable, array<string, int>, Collection<int, Order>}
+     */
+    private function computeMetrics(array $filters, CarbonImmutable $nowLocal): array
+    {
+        [$startLocal, $endLocal] = $this->resolveRange($filters, $nowLocal);
+        $startUtc = $startLocal->utc();
+        $endUtc = $endLocal->utc();
+
+        $paidBase = Order::query()
+            ->whereNotNull('paid_at')
+            ->whereNull('refunded_at')
+            ->where('order_status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween('paid_at', [$startUtc, $endUtc]);
+
+        $this->applySharedFilters($paidBase, $filters);
+
+        $totalsRow = (clone $paidBase)->toBase()
+            ->selectRaw('COALESCE(SUM(total_price), 0) as total_revenue, COUNT(*) as total_paid_orders')
+            ->first();
+
+        $totalRevenue = (int) ($totalsRow->total_revenue ?? 0);
+        $totalPaidOrders = (int) ($totalsRow->total_paid_orders ?? 0);
+        $averageOrderValue = $totalPaidOrders > 0 ? (int) round($totalRevenue / $totalPaidOrders) : 0;
+
+        $paymentSplit = (clone $paidBase)->toBase()
+            ->selectRaw("COALESCE(payment_method, 'qris') as method, COALESCE(SUM(total_price), 0) as revenue, COUNT(*) as count")
+            ->groupByRaw("COALESCE(payment_method, 'qris')")
+            ->get()
+            ->keyBy('method');
+
+        $channelSplit = (clone $paidBase)->toBase()
+            ->selectRaw('sales_channel as channel, COALESCE(SUM(total_price), 0) as revenue, COUNT(*) as count')
+            ->groupBy('sales_channel')
+            ->get()
+            ->keyBy('channel');
+
+        $paidRows = (clone $paidBase)->get(['paid_at', 'total_price']);
+
+        // Previous equivalent period delta (for hero badge)
+        $spanSeconds = max(86400, (int) $startLocal->diffInSeconds($endLocal) + 1);
+        $prevStartUtc = $startLocal->subSeconds($spanSeconds)->utc();
+        $prevEndUtc = $startLocal->subSecond()->utc();
+
+        $prevQuery = Order::query()
+            ->whereNotNull('paid_at')
+            ->whereNull('refunded_at')
+            ->where('order_status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween('paid_at', [$prevStartUtc, $prevEndUtc]);
+        $this->applySharedFilters($prevQuery, $filters);
+        $prevRevenue = (int) $prevQuery->sum('total_price');
+        $deltaPercent = $prevRevenue > 0
+            ? (int) round((($totalRevenue - $prevRevenue) / $prevRevenue) * 100)
+            : ($totalRevenue > 0 ? 100 : 0);
+
+        $kpis = [
+            'totalRevenue' => $totalRevenue,
+            'totalPaidOrders' => $totalPaidOrders,
+            'averageOrderValue' => $averageOrderValue,
+            'prevRevenue' => $prevRevenue,
+            'deltaPercent' => $deltaPercent,
+            'cashRevenue' => (int) ($paymentSplit->get('cash')->revenue ?? 0),
+            'cashCount' => (int) ($paymentSplit->get('cash')->count ?? 0),
+            'qrisRevenue' => (int) ($paymentSplit->get('qris')->revenue ?? 0),
+            'qrisCount' => (int) ($paymentSplit->get('qris')->count ?? 0),
+            'onlineRevenue' => (int) ($channelSplit->get('online')->revenue ?? 0),
+            'onlineCount' => (int) ($channelSplit->get('online')->count ?? 0),
+            'onSiteRevenue' => (int) ($channelSplit->get('on_site')->revenue ?? 0),
+            'onSiteCount' => (int) ($channelSplit->get('on_site')->count ?? 0),
+        ];
+
+        return [$startLocal, $endLocal, $startUtc, $endUtc, $kpis, $paidRows];
+    }
+
+    /**
+     * @param  array{sales_channel: string, payment_method: string, order_status: string, search: string}  $filters
+     * @return Builder<Order>
+     */
+    private function buildHistoryQuery(
+        array $filters,
+        CarbonImmutable $startUtc,
+        CarbonImmutable $endUtc,
+        bool $includeHistory = true,
+    ): Builder {
+        $relations = [
+            'customer',
+            'enteredBy',
+            'paymentVerifier',
+            'items' => fn ($q) => $q->orderBy('id'),
+            'items.variant' => fn ($q) => $q->withTrashed()->with(['menu' => fn ($m) => $m->withTrashed()]),
+            'items.toppings',
+        ];
+
+        if ($includeHistory) {
+            $relations[] = 'statusHistory.actor';
+        }
+
+        $historyQuery = Order::query()
+            ->whereBetween('created_at', [$startUtc, $endUtc])
+            ->with($relations)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        $this->applySharedFilters($historyQuery, $filters);
+        if ($filters['order_status'] !== 'all') {
+            $historyQuery->where('order_status', $filters['order_status']);
+        }
+
+        return $historyQuery;
     }
 
     /**
@@ -247,7 +363,11 @@ class BuildFinanceReport
         CarbonImmutable $startLocal,
         CarbonImmutable $endLocal,
     ): array {
-        $isMonthly = $period === 'monthly' || $startLocal->diffInDays($endLocal) > 45;
+        $startDay = $startLocal->startOfDay();
+        $endDay = $endLocal->startOfDay();
+        $spanDays = (int) $startDay->diffInDays($endDay) + 1;
+        $isSingleMonth = $startDay->format('Y-m') === $endDay->format('Y-m');
+        $isMonthly = ($period === 'monthly' && ! $isSingleMonth) || $spanDays > 45;
         $buckets = [];
 
         if ($isMonthly) {
@@ -258,23 +378,24 @@ class BuildFinanceReport
                 $buckets[$key] = [
                     'key' => $key,
                     'label' => $cursor->locale('id')->translatedFormat('M'),
-                    'fullLabel' => $cursor->locale('id')->translatedFormat('F Y'),
+                    'fullLabel' => $this->capitalizeFirst($cursor->locale('id')->translatedFormat('F Y')),
                     'revenue' => 0,
                     'count' => 0,
                 ];
                 $cursor = $cursor->addMonth();
             }
         } else {
-            $cursor = $startLocal->startOfDay();
+            $cursor = $startDay;
             $limit = $endLocal->endOfDay();
+            $useWeekdayLabel = $spanDays <= 7;
             while ($cursor->lte($limit) && count($buckets) < 46) {
                 $key = $cursor->format('Y-m-d');
                 $buckets[$key] = [
                     'key' => $key,
-                    'label' => $startLocal->diffInDays($endLocal) <= 7
+                    'label' => $useWeekdayLabel
                         ? mb_substr($cursor->locale('id')->translatedFormat('D'), 0, 3)
-                        : $cursor->format('d'),
-                    'fullLabel' => $cursor->locale('id')->translatedFormat('d M Y'),
+                        : $cursor->format('j'),
+                    'fullLabel' => $this->capitalizeFirst($cursor->locale('id')->translatedFormat('l, j M Y')),
                     'revenue' => 0,
                     'count' => 0,
                 ];
@@ -295,6 +416,15 @@ class BuildFinanceReport
         }
 
         return array_values($buckets);
+    }
+
+    private function capitalizeFirst(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+
+        return mb_strtoupper(mb_substr($text, 0, 1)).mb_substr($text, 1);
     }
 
     private function formatRangeLabel(string $period, CarbonImmutable $start, CarbonImmutable $end): string

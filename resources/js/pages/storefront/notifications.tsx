@@ -1,5 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { LiveSyncToast } from '@/components/live-sync-toast';
 import { CustomerPageHeader } from '@/components/storefront/customer-page-header';
+import { useLiveSync } from '@/hooks/use-live-sync';
 import { index, read, readAll } from '@/routes/otoms/notifications';
 import '../../../css/ola-toast.css';
 import '../../../css/ola-shop.css';
@@ -56,6 +58,25 @@ export default function Notifications({
                 : undefined,
     };
 
+    const liveSignature = [
+        unread,
+        notifications.data.length,
+        notifications.data
+            .map((item) => `${item.id}:${item.unread ? 1 : 0}`)
+            .join('|'),
+    ].join('::');
+    const sync = useLiveSync({
+        only: ['unread', 'notifications'],
+        signature: liveSignature,
+        intervalMs: 15000,
+        enabled: true,
+        changeMessage: {
+            title: 'Notifikasi Baru Masuk',
+            description: 'Ada kabar terbaru untuk pesanan atau akun Anda.',
+            sound: 'order',
+        },
+    });
+
     return (
         <div className="ola-toast ola-cart ola-notifications" lang="id">
             <Head title="Notifikasi" />
@@ -89,7 +110,7 @@ export default function Notifications({
                 </div>
 
                 <section
-                    className="ola-notifications-panel"
+                    className={`ola-notifications-panel${sync.justUpdated ? ' ola-sync-updated' : ''}`}
                     aria-label="Daftar notifikasi"
                 >
                     <div className="ola-notifications-controls">
@@ -231,6 +252,10 @@ export default function Notifications({
                     )}
                 </section>
             </main>
+            <LiveSyncToast
+                notice={sync.notice}
+                onDismiss={sync.dismissToast}
+            />
         </div>
     );
 }

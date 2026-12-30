@@ -21,6 +21,87 @@
     outline: 2px solid currentColor;
     outline-offset: 3px;
 }
+
+/* Remove native browser number spinners on storefront & dialogs */
+.ola-toast input[type='number'],
+.ola-shop-dialog input[type='number'],
+.ola-choice input[type='number'] {
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.ola-toast input[type='number']::-webkit-outer-spin-button,
+.ola-toast input[type='number']::-webkit-inner-spin-button,
+.ola-shop-dialog input[type='number']::-webkit-outer-spin-button,
+.ola-shop-dialog input[type='number']::-webkit-inner-spin-button,
+.ola-choice input[type='number']::-webkit-outer-spin-button,
+.ola-choice input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Range slider palette alignment (espresso / amber) */
+.ola-toast input[type='range'],
+.ola-shop-dialog input[type='range'],
+.ola-choice input[type='range'] {
+    accent-color: var(--ola-brown);
+}
+
+/* Thin, warm scrollbars for storefront shell and dialogs */
+html:has(.ola-toast),
+.ola-toast,
+.ola-shop-dialog,
+.ola-choice,
+.ola-site-nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(128, 99, 76, 0.42) transparent;
+}
+
+html:has(.ola-toast)::-webkit-scrollbar,
+.ola-toast::-webkit-scrollbar,
+.ola-shop-dialog::-webkit-scrollbar,
+.ola-choice::-webkit-scrollbar,
+.ola-site-nav::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+html:has(.ola-toast)::-webkit-scrollbar-track,
+.ola-toast::-webkit-scrollbar-track,
+.ola-shop-dialog::-webkit-scrollbar-track,
+.ola-choice::-webkit-scrollbar-track,
+.ola-site-nav::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 9999px;
+}
+
+html:has(.ola-toast)::-webkit-scrollbar-thumb,
+.ola-toast::-webkit-scrollbar-thumb,
+.ola-shop-dialog::-webkit-scrollbar-thumb,
+.ola-choice::-webkit-scrollbar-thumb,
+.ola-site-nav::-webkit-scrollbar-thumb {
+    background-color: rgba(128, 99, 76, 0.36);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+}
+
+html:has(.ola-toast)::-webkit-scrollbar-thumb:hover,
+.ola-toast::-webkit-scrollbar-thumb:hover,
+.ola-shop-dialog::-webkit-scrollbar-thumb:hover,
+.ola-choice::-webkit-scrollbar-thumb:hover,
+.ola-site-nav::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(71, 44, 27, 0.62);
+}
+
+html:has(.ola-toast)::-webkit-scrollbar-thumb:active,
+.ola-toast::-webkit-scrollbar-thumb:active,
+.ola-shop-dialog::-webkit-scrollbar-thumb:active,
+.ola-choice::-webkit-scrollbar-thumb:active,
+.ola-site-nav::-webkit-scrollbar-thumb:active {
+    background-color: rgba(71, 44, 27, 0.8);
+}
 .ola-container {
     width: min(calc(100% - 2 * var(--ola-side)), 1280px);
     margin-inline: auto;
@@ -106,6 +187,9 @@
     gap: clamp(8px, 1vw, 14px);
 }
 .ola-toast .ola-icon-button {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -114,6 +198,23 @@
 }
 .ola-toast .ola-icon-button:hover {
     background: #f3e1cd;
+}
+.ola-cart-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    display: grid;
+    min-width: 18px;
+    min-height: 18px;
+    padding-inline: 4px;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--ola-red);
+    color: var(--ola-cream);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 .ola-toast .ola-button {
     display: inline-flex;
@@ -1072,3 +1173,161 @@
 .ola-toast .ola-google-action:hover {
     background: var(--ola-cream);
 }
+
+/* Live Sync Toast & Subtle Update Highlight */
+@keyframes ola-sync-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes ola-sync-toast-out {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+    }
+}
+
+@keyframes ola-sync-bell-pulse {
+    0%,
+    100% {
+        transform: scale(1) rotate(0deg);
+        box-shadow: 0 0 0 0 rgba(244, 214, 120, 0.55);
+    }
+    30% {
+        transform: scale(1.06) rotate(-10deg);
+        box-shadow: 0 0 0 6px rgba(244, 214, 120, 0);
+    }
+    60% {
+        transform: scale(1.04) rotate(8deg);
+        box-shadow: 0 0 0 0 rgba(244, 214, 120, 0);
+    }
+}
+
+@keyframes ola-sync-flash {
+    0% {
+        background-color: rgba(244, 214, 120, 0.3);
+        box-shadow: 0 0 0 2px rgba(244, 214, 120, 0.55);
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: 0 0 0 0 rgba(244, 214, 120, 0);
+    }
+}
+
+.ola-sync-toast-wrap {
+    position: fixed;
+    top: 5.25rem;
+    right: 1.25rem;
+    z-index: 9999;
+    pointer-events: none;
+    max-width: min(390px, calc(100vw - 2rem));
+}
+
+.ola-sync-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 2px solid #f4d678;
+    background: #3d2415;
+    color: #fff2e1;
+    font: 500 13.5px/1.35 'DM Sans', sans-serif;
+    box-shadow:
+        0 14px 32px rgba(45, 25, 13, 0.34),
+        4px 4px 0 rgba(71, 44, 27, 0.4);
+    animation: ola-sync-toast-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ola-sync-toast.is-exiting {
+    animation: ola-sync-toast-out 0.2s ease-in forwards;
+}
+
+.ola-sync-toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: #f4d678;
+    color: #3d2415;
+    flex-shrink: 0;
+    animation: ola-sync-bell-pulse 1.1s ease-out 2;
+}
+
+.ola-sync-toast-body {
+    flex: 1;
+    min-width: 0;
+    padding-top: 1px;
+}
+
+.ola-sync-toast-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #fff8ee;
+}
+
+.ola-sync-toast-desc {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #edd8be;
+    overflow-wrap: anywhere;
+}
+
+.ola-sync-toast-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255, 242, 225, 0.2);
+    border-radius: 999px;
+    background: rgba(255, 242, 225, 0.1);
+    color: #fff2e1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.ola-sync-toast-close:hover {
+    background: rgba(255, 242, 225, 0.24);
+}
+
+.ola-sync-updated {
+    animation: ola-sync-flash 1.5s ease-out;
+}
+
+@media (max-width: 680px) {
+    .ola-sync-toast-wrap {
+        top: 1rem;
+        right: 1rem;
+        left: 1rem;
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ola-sync-toast,
+    .ola-sync-toast.is-exiting,
+    .ola-sync-toast-icon,
+    .ola-sync-updated {
+        animation: none;
+    }
+}
+

@@ -45,7 +45,7 @@ class RegistrationTest extends TestCase
         $this->assertSame('customer', $customer->role);
         $this->assertAuthenticatedAs($customer);
         Notification::assertSentTo($customer, VerifyEmail::class);
-        $response->assertRedirect(route('profile.edit', absolute: false));
+        $response->assertRedirect(route('otoms.shop', absolute: false));
     }
 
     public function test_customers_can_register_without_entering_a_username(): void

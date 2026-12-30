@@ -2,22 +2,30 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowRight,
+    CheckCircle2,
+    ChefHat,
+    ChevronLeft,
+    ChevronRight,
     ClipboardList,
+    Clock,
+    Crown,
     Flame,
+    Globe,
+    PackageCheck,
     Search,
     Store,
+    Truck,
+    XCircle,
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import {
+    RevenueTrendChart,
+    type TrendPoint,
+} from '@/components/admin/revenue-trend-chart';
+import { LiveSyncToast } from '@/components/live-sync-toast';
 import { formatRupiah } from '@/components/storefront/product-card';
+import { useLiveSync } from '@/hooks/use-live-sync';
 import { AdminLayout } from '@/layouts/admin-layout';
-
-type TrendPoint = {
-    key: string;
-    label: string;
-    fullLabel: string;
-    revenue: number;
-    count: number;
-};
 
 type StockAlert = {
     id: number;
@@ -27,10 +35,26 @@ type StockAlert = {
     isOut: boolean;
 };
 
+type SizeBreakdownItem = {
+    size: string;
+    qty: number;
+};
+
 type TopMenu = {
     name: string;
     qtySold: number;
     revenue: number;
+    image_url: string;
+    share_percent: number;
+    top_size: string;
+    size_breakdown: SizeBreakdownItem[];
+};
+
+type TopMenusSummary = {
+    total_portions: number;
+    unique_menus_sold: number;
+    total_revenue: number;
+    size_breakdown: SizeBreakdownItem[];
 };
 
 type RecentOrder = {
@@ -61,9 +85,12 @@ type Props = {
     };
     stockAlerts: StockAlert[];
     topMenus: TopMenu[];
+    topMenusSummary?: TopMenusSummary;
     trend7Days: TrendPoint[];
     recentOrders: RecentOrder[];
 };
+
+const PLACEHOLDER_TOAST_SRC = '/images/placeholder-toast.svg';
 
 const orderTime = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'short',
@@ -71,24 +98,133 @@ const orderTime = new Intl.DateTimeFormat('id-ID', {
     timeZone: 'Asia/Makassar',
 });
 
-function statusBadgeClass(status: string): string {
-    if (status === 'completed') return 'is-ok';
-    if (status === 'cancelled') return 'is-out';
-    if (status === 'awaiting_payment' || status === 'payment_review') {
-        return 'is-low';
+function formatShortOrderCode(orderNumber: string): string {
+    const clean = orderNumber.trim();
+    if (clean.length <= 10) return `#${clean}`;
+    const suffix = clean.slice(-6);
+    if (clean.toUpperCase().startsWith('OT-')) {
+        return `#OT-…${suffix}`;
     }
-    return 'is-muted';
+    return `#…${suffix}`;
+}
+
+function statusMeta(status: string): {
+    className: string;
+    icon: typeof Clock;
+} {
+    switch (status) {
+        case 'awaiting_payment':
+        case 'payment_review':
+            return { className: 'is-awaiting', icon: Clock };
+        case 'queued':
+            return { className: 'is-queued', icon: ChefHat };
+        case 'preparing':
+            return { className: 'is-preparing', icon: Flame };
+        case 'ready':
+            return { className: 'is-ready', icon: PackageCheck };
+        case 'out_for_delivery':
+            return { className: 'is-delivery', icon: Truck };
+        case 'completed':
+            return { className: 'is-ok', icon: CheckCircle2 };
+        case 'cancelled':
+            return { className: 'is-out', icon: XCircle };
+        default:
+            return { className: 'is-queued', icon: Clock };
+    }
+}
+
+function formatSizeComparison(breakdown: SizeBreakdownItem[]): string {
+    if (breakdown.length === 0) {
+        return 'M: 0 · L: 0';
+    }
+
+    const byUpper = new Map<string, number>();
+    const extras: SizeBreakdownItem[] = [];
+
+    for (const entry of breakdown) {
+        const key = entry.size.trim().toUpperCase();
+        if (key === 'M' || key === 'L') {
+            byUpper.set(key, (byUpper.get(key) ?? 0) + entry.qty);
+        } else {
+            extras.push(entry);
+        }
+    }
+
+    const parts = [
+        `M: ${byUpper.get('M') ?? 0}`,
+        `L: ${byUpper.get('L') ?? 0}`,
+        ...extras.slice(0, 2).map((item) => `${item.size}: ${item.qty}`),
+    ];
+
+    return parts.join(' · ');
 }
 
 export default function AdminDashboard({
     kpis,
     stockAlerts,
     topMenus,
+    topMenusSummary,
     trend7Days,
     recentOrders,
 }: Props) {
     const [search, setSearch] = useState('');
-    const maxRevenue = Math.max(1, ...trend7Days.map((p) => p.revenue));
+    const [searchFocused, setSearchFocused] = useState(false);
+    const [expandedCodes, setExpandedCodes] = useState<Record<number, boolean>>(
+        {},
+    );
+
+    function toggleExpandOrderCode(orderId: number) {
+        setExpandedCodes((prev) => ({
+            ...prev,
+            [orderId]: !prev[orderId],
+        }));
+    }
+    const liveSignature = [
+        recentOrders.length,
+        kpis.todayRevenue,
+        kpis.todayPaidOrders,
+        kpis.awaitingVerification,
+        kpis.kitchenActive,
+        recentOrders
+            .map((order) => `${order.id}:${order.orderStatus}`)
+            .join('|'),
+    ].join('::');
+    const sync = useLiveSync({
+        only: [
+            'kpis',
+            'stockAlerts',
+            'topMenus',
+            'trend7Days',
+            'recentOrders',
+        ],
+        signature: liveSignature,
+        intervalMs: 15000,
+        enabled: !searchFocused,
+        changeMessage: (prevSig, nextSig) => {
+            const prevParts = prevSig.split('::');
+            const nextParts = nextSig.split('::');
+            const prevActive =
+                Number(prevParts[3] ?? 0) + Number(prevParts[4] ?? 0);
+            const nextActive =
+                Number(nextParts[3] ?? 0) + Number(nextParts[4] ?? 0);
+            const prevLatest = (prevParts[5] ?? '').split('|')[0]?.split(':')[0];
+            const nextLatest = (nextParts[5] ?? '').split('|')[0]?.split(':')[0];
+
+            if (nextLatest !== prevLatest || nextActive > prevActive) {
+                return {
+                    title: 'Pesanan Baru Masuk',
+                    description: 'Ringkasan dashboard dan antrian diperbarui.',
+                    sound: 'order',
+                };
+            }
+
+            return {
+                title: 'Data Dashboard Diperbarui',
+                description: 'Omzet dan status pesanan terbaru telah dimuat.',
+                sound: 'status',
+            };
+        },
+    });
     const totalStockIssues = kpis.outOfStockCount + kpis.lowStockCount;
     const totalNeedsAction = kpis.awaitingVerification + kpis.kitchenActive;
 
@@ -146,6 +282,8 @@ export default function AdminDashboard({
                             placeholder="Cari pesanan atau pelanggan..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
+                            onFocus={() => setSearchFocused(true)}
+                            onBlur={() => setSearchFocused(false)}
                         />
                     </div>
                     <button
@@ -184,39 +322,10 @@ export default function AdminDashboard({
                     </div>
                 </div>
 
-                <div
-                    className="ola-admin-chart"
-                    aria-label="Grafik omzet 7 hari terakhir"
-                >
-                    {trend7Days.map((point) => {
-                        const isPeak =
-                            point.revenue > 0 && point.revenue === maxRevenue;
-                        const heightPct =
-                            point.revenue > 0
-                                ? Math.max(
-                                      10,
-                                      Math.round(
-                                          (point.revenue / maxRevenue) * 100,
-                                      ),
-                                  )
-                                : 3;
-                        return (
-                            <div
-                                key={point.key}
-                                className="ola-admin-chart-col"
-                                title={`${point.fullLabel}: ${formatRupiah(point.revenue)} (${point.count} transaksi)`}
-                            >
-                                <div
-                                    className={`ola-admin-chart-bar${isPeak ? ' is-peak' : ''}`}
-                                    style={{ height: `${heightPct}%` }}
-                                />
-                                <span className="ola-admin-chart-label">
-                                    {point.label}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </div>
+                <RevenueTrendChart
+                    data={trend7Days}
+                    ariaLabel="Grafik omzet 7 hari terakhir"
+                />
             </section>
 
             {/* 2 Operational Alert Cards matching Figma 121:58 */}
@@ -340,7 +449,9 @@ export default function AdminDashboard({
 
             {/* Recent Orders & Top-Selling Menus */}
             <section className="ola-admin-split-grid">
-                <div className="ola-admin-panel">
+                <div
+                    className={`ola-admin-panel ola-dash-card${sync.justUpdated ? ' ola-sync-updated' : ''}`}
+                >
                     <div className="ola-admin-panel-header">
                         <div>
                             <h2
@@ -362,80 +473,155 @@ export default function AdminDashboard({
                         </Link>
                     </div>
 
-                    <div>
+                    <div className="ola-dash-list">
                         {recentOrders.length === 0 && (
-                            <p
-                                style={{
-                                    padding: '28px 24px',
-                                    color: 'var(--ola-muted)',
-                                    textAlign: 'center',
-                                }}
-                            >
+                            <p className="ola-dash-empty">
                                 Belum ada pesanan masuk.
                             </p>
                         )}
-                        {recentOrders.map((order) => (
-                            <div
-                                key={order.id}
-                                style={{
-                                    padding: '14px 24px',
-                                    borderTop: '1px solid var(--ola-border)',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    gap: 12,
-                                }}
-                            >
-                                <div style={{ minWidth: 0 }}>
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: 6,
-                                            flexWrap: 'wrap',
-                                        }}
-                                    >
-                                        <strong style={{ fontSize: 13.5 }}>
-                                            #{order.orderNumber}
-                                        </strong>
-                                        <span className="ola-admin-badge is-muted">
-                                            {order.salesChannel === 'on_site' ? (
-                                                <>
-                                                    <Store
-                                                        size={10}
-                                                        style={{
-                                                            marginRight: 3,
-                                                        }}
-                                                    />
-                                                    Kasir
-                                                </>
-                                            ) : (
-                                                'Online'
-                                            )}
-                                        </span>
-                                        <span
-                                            className={`ola-admin-badge ${statusBadgeClass(order.orderStatus)}`}
+                        {recentOrders.map((order) => {
+                            const statusInfo = statusMeta(order.orderStatus);
+                            const StatusIcon = statusInfo.icon;
+                            const isExpanded = Boolean(expandedCodes[order.id]);
+
+                            return (
+                                <article
+                                    key={order.id}
+                                    className="ola-dash-order-row"
+                                >
+                                    <div className="ola-dash-order-top">
+                                        <div
+                                            className={`ola-dash-order-badges${isExpanded ? ' is-expanded' : ''}`}
                                         >
-                                            {order.statusLabel}
-                                        </span>
+                                            <button
+                                                type="button"
+                                                className={`ola-admin-order-code ola-admin-order-code-btn ola-dash-order-code${isExpanded ? ' is-expanded' : ''}`}
+                                                aria-expanded={isExpanded}
+                                                aria-label={
+                                                    isExpanded
+                                                        ? `Ringkas kode pesanan ${order.orderNumber}`
+                                                        : `Tampilkan kode lengkap pesanan ${order.orderNumber}`
+                                                }
+                                                title={
+                                                    isExpanded
+                                                        ? 'Klik untuk ringkas kode pesanan'
+                                                        : 'Klik untuk lihat kode lengkap'
+                                                }
+                                                onClick={() =>
+                                                    toggleExpandOrderCode(
+                                                        order.id,
+                                                    )
+                                                }
+                                            >
+                                                <span>
+                                                    {isExpanded
+                                                        ? `#${order.orderNumber}`
+                                                        : formatShortOrderCode(
+                                                              order.orderNumber,
+                                                          )}
+                                                </span>
+                                                {isExpanded ? (
+                                                    <ChevronLeft
+                                                        size={11}
+                                                        aria-hidden="true"
+                                                    />
+                                                ) : (
+                                                    <ChevronRight
+                                                        size={11}
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                            </button>
+
+                                            <span
+                                                className={`ola-admin-meta-pill ola-dash-channel-pill ${order.salesChannel === 'on_site' ? 'is-onsite' : 'is-online'}`}
+                                            >
+                                                {order.salesChannel ===
+                                                'on_site' ? (
+                                                    <>
+                                                        <Store
+                                                            size={10}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span>Kasir</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Globe
+                                                            size={10}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span>Online</span>
+                                                    </>
+                                                )}
+                                            </span>
+
+                                            <span
+                                                className={`ola-admin-badge ola-admin-status-badge ola-dash-status-pill ${statusInfo.className}`}
+                                            >
+                                                <StatusIcon
+                                                    size={11}
+                                                    strokeWidth={2.25}
+                                                    aria-hidden="true"
+                                                />
+                                                <span>{order.statusLabel}</span>
+                                            </span>
+                                        </div>
+
+                                        <div className="ola-dash-order-right">
+                                            <strong className="ola-dash-order-total">
+                                                {formatRupiah(order.totalPrice)}
+                                            </strong>
+                                            <Link
+                                                href="/admin/orders"
+                                                className="ola-dash-order-chevron"
+                                                title={`Lihat detail pesanan #${order.orderNumber}`}
+                                                aria-label={`Lihat detail pesanan ${order.orderNumber}`}
+                                            >
+                                                <ChevronRight
+                                                    size={15}
+                                                    aria-hidden="true"
+                                                />
+                                            </Link>
+                                        </div>
                                     </div>
-                                    <p className="ola-admin-menu-sub">
-                                        {order.customerName} ·{' '}
-                                        {order.itemSummary}
-                                        {order.createdAt
-                                            ? ` · ${orderTime.format(new Date(order.createdAt))}`
-                                            : ''}
+
+                                    <p className="ola-dash-order-sub">
+                                        <strong className="ola-dash-order-item">
+                                            {order.itemSummary}
+                                        </strong>
+                                        <span
+                                            className="ola-dash-sep"
+                                            aria-hidden="true"
+                                        >
+                                            ·
+                                        </span>
+                                        <span>{order.customerName}</span>
+                                        {order.createdAt ? (
+                                            <>
+                                                <span
+                                                    className="ola-dash-sep"
+                                                    aria-hidden="true"
+                                                >
+                                                    ·
+                                                </span>
+                                                <span className="ola-dash-order-time">
+                                                    {orderTime.format(
+                                                        new Date(
+                                                            order.createdAt,
+                                                        ),
+                                                    )}
+                                                </span>
+                                            </>
+                                        ) : null}
                                     </p>
-                                </div>
-                                <strong style={{ whiteSpace: 'nowrap' }}>
-                                    {formatRupiah(order.totalPrice)}
-                                </strong>
-                            </div>
-                        ))}
+                                </article>
+                            );
+                        })}
                     </div>
                 </div>
 
-                <div className="ola-admin-panel">
+                <div className="ola-admin-panel ola-dash-card">
                     <div className="ola-admin-panel-header">
                         <div>
                             <h2
@@ -464,73 +650,199 @@ export default function AdminDashboard({
                         </Link>
                     </div>
 
-                    <div>
+                    <div className="ola-dash-list">
                         {topMenus.length === 0 && (
-                            <p
-                                style={{
-                                    padding: '28px 24px',
-                                    color: 'var(--ola-muted)',
-                                    textAlign: 'center',
-                                }}
-                            >
+                            <p className="ola-dash-empty">
                                 Belum ada data penjualan 30 hari terakhir.
                             </p>
                         )}
-                        {topMenus.map((menu, index) => (
-                            <div
-                                key={menu.name}
-                                style={{
-                                    padding: '14px 24px',
-                                    borderTop: '1px solid var(--ola-border)',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    gap: 12,
-                                }}
-                            >
+                        {topMenus.map((menu, index) => {
+                            const isTop = index === 0;
+                            const sharePercent = Math.max(
+                                0,
+                                Math.min(100, menu.share_percent ?? 0),
+                            );
+                            const sizeTitle =
+                                menu.size_breakdown &&
+                                menu.size_breakdown.length > 0
+                                    ? menu.size_breakdown
+                                          .map(
+                                              (entry) =>
+                                                  `${entry.size}: ${entry.qty} porsi`,
+                                          )
+                                          .join(', ')
+                                    : undefined;
+
+                            return (
                                 <div
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 12,
-                                    }}
+                                    key={menu.name}
+                                    className="ola-dash-menu-row"
                                 >
-                                    <span
-                                        style={{
-                                            width: 28,
-                                            height: 28,
-                                            borderRadius: 999,
-                                            background:
-                                                index === 0
-                                                    ? 'var(--ola-gold)'
-                                                    : 'var(--ola-soft)',
-                                            color: 'var(--ola-brown)',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            fontWeight: 700,
-                                            fontSize: 13,
-                                        }}
+                                    <div className="ola-dash-menu-main">
+                                        <div className="ola-dash-menu-left">
+                                            <span
+                                                className={`ola-dash-rank-badge${isTop ? ' is-top' : ''}`}
+                                                aria-label={`Peringkat ${index + 1}`}
+                                            >
+                                                {isTop && (
+                                                    <Crown
+                                                        size={11}
+                                                        strokeWidth={2.4}
+                                                        aria-hidden="true"
+                                                    />
+                                                )}
+                                                <span>#{index + 1}</span>
+                                            </span>
+                                            <img
+                                                src={
+                                                    menu.image_url ||
+                                                    PLACEHOLDER_TOAST_SRC
+                                                }
+                                                alt={menu.name}
+                                                className="ola-dash-menu-thumb"
+                                                loading="lazy"
+                                                onError={(event) => {
+                                                    const img =
+                                                        event.currentTarget;
+                                                    if (
+                                                        img.dataset
+                                                            .fallbackApplied ===
+                                                        '1'
+                                                    ) {
+                                                        return;
+                                                    }
+                                                    img.dataset.fallbackApplied =
+                                                        '1';
+                                                    img.src =
+                                                        PLACEHOLDER_TOAST_SRC;
+                                                }}
+                                            />
+                                            <div className="ola-dash-menu-info">
+                                                <p className="ola-dash-menu-name">
+                                                    {menu.name}
+                                                </p>
+                                                <p className="ola-dash-menu-meta">
+                                                    <span className="ola-dash-menu-meta-strong">
+                                                        {menu.qtySold} porsi
+                                                    </span>
+                                                    <span
+                                                        className="ola-dash-sep"
+                                                        aria-hidden="true"
+                                                    >
+                                                        ·
+                                                    </span>
+                                                    <span title={sizeTitle}>
+                                                        Favorit:{' '}
+                                                        {menu.top_size || '-'}
+                                                    </span>
+                                                    <span
+                                                        className="ola-dash-sep"
+                                                        aria-hidden="true"
+                                                    >
+                                                        ·
+                                                    </span>
+                                                    <span>
+                                                        {sharePercent}% dari
+                                                        omzet
+                                                    </span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <strong className="ola-dash-menu-rev">
+                                            {formatRupiah(menu.revenue)}
+                                        </strong>
+                                    </div>
+
+                                    <div
+                                        className="ola-dash-progress-track"
+                                        role="progressbar"
+                                        aria-valuenow={sharePercent}
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-label={`Kontribusi omzet ${menu.name}: ${sharePercent}%`}
                                     >
-                                        {index + 1}
-                                    </span>
-                                    <div>
-                                        <p style={{ fontWeight: 700 }}>
-                                            {menu.name}
-                                        </p>
-                                        <p className="ola-admin-menu-sub">
-                                            {menu.qtySold} porsi terjual
-                                        </p>
+                                        <div
+                                            className={`ola-dash-progress-fill${isTop ? ' is-top' : ''}`}
+                                            style={{
+                                                width: `${sharePercent > 0 ? Math.max(4, sharePercent) : 0}%`,
+                                            }}
+                                        />
                                     </div>
                                 </div>
-                                <strong style={{ whiteSpace: 'nowrap' }}>
-                                    {formatRupiah(menu.revenue)}
-                                </strong>
-                            </div>
-                        ))}
+                            );
+                        })}
+
+                        {topMenus.length > 0 && topMenus.length < 5 && (
+                            <p className="ola-dash-few-note">
+                                Baru {topMenus.length} menu tercatat terjual
+                                dalam 30 hari terakhir. Peringkat otomatis
+                                terisi seiring pesanan lunas masuk.
+                            </p>
+                        )}
                     </div>
+
+                    <footer className="ola-dash-summary-footer">
+                        <p className="ola-dash-summary-eyebrow">
+                            Ringkasan 30 Hari
+                        </p>
+                        <div className="ola-dash-summary-metrics">
+                            <div className="ola-dash-summary-cell">
+                                <p className="ola-dash-summary-label">
+                                    Total Porsi Terjual
+                                </p>
+                                <p className="ola-dash-summary-value">
+                                    {topMenusSummary?.total_portions ??
+                                        topMenus.reduce(
+                                            (sum, item) => sum + item.qtySold,
+                                            0,
+                                        )}{' '}
+                                    porsi
+                                </p>
+                            </div>
+                            <div className="ola-dash-summary-cell">
+                                <p className="ola-dash-summary-label">
+                                    Ukuran M vs L
+                                </p>
+                                <p className="ola-dash-summary-value">
+                                    {formatSizeComparison(
+                                        topMenusSummary?.size_breakdown ?? [],
+                                    )}
+                                </p>
+                            </div>
+                            <div className="ola-dash-summary-cell">
+                                <p className="ola-dash-summary-label">
+                                    Menu Terjual
+                                </p>
+                                <p className="ola-dash-summary-value">
+                                    {topMenusSummary?.unique_menus_sold ??
+                                        topMenus.length}{' '}
+                                    menu
+                                </p>
+                            </div>
+                        </div>
+                        <div className="ola-dash-summary-links">
+                            <Link
+                                href="/admin/stock"
+                                className="ola-dash-summary-link"
+                            >
+                                <span>Kelola Stok</span>
+                                <ArrowRight size={14} aria-hidden="true" />
+                            </Link>
+                            <Link
+                                href="/admin/finance"
+                                className="ola-dash-summary-link"
+                            >
+                                <span>Lihat Laporan Keuangan</span>
+                                <ArrowRight size={14} aria-hidden="true" />
+                            </Link>
+                        </div>
+                    </footer>
                 </div>
             </section>
+            <LiveSyncToast
+                notice={sync.notice}
+                onDismiss={sync.dismissToast}
+            />
         </AdminLayout>
     );
 }

@@ -186,36 +186,65 @@
 }
 
 .ola-auth-social {
+    display: grid;
+    gap: 12px;
+    margin-top: 4px;
+}
+.ola-auth-divider {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 10px clamp(16px, 2.8vw, 40px);
-    margin-top: 8px;
+    gap: 12px;
     color: var(--ola-muted);
     font-size: 13px;
 }
-.ola-auth-social > div {
+.ola-auth-divider::before,
+.ola-auth-divider::after {
+    flex: 1;
+    height: 1px;
+    background: var(--ola-border);
+    content: '';
+}
+.ola-auth-google-btn {
     display: flex;
-    gap: 16px;
-}
-.ola-auth-social a,
-.ola-auth-social button {
-    display: grid;
-    width: 50px;
-    height: 50px;
-    place-items: center;
+    width: 100%;
+    min-height: 54px;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 20px;
     border: 1px solid var(--ola-border);
-    border-radius: 50%;
+    border-radius: 999px;
     background: #fffaf2;
+    color: var(--ola-brown);
+    font-size: 15px;
+    font-weight: 700;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
 }
-.ola-auth-social a:hover {
+.ola-auth-google-btn img {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+a.ola-auth-google-btn:hover {
+    border-color: var(--ola-brown);
     background: #f6e4cd;
+}
+button.ola-auth-google-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.ola-auth-google-note {
+    text-align: center;
+    color: var(--ola-muted);
+    font-size: 12px;
 }
 
 .ola-auth-actions {
     display: flex;
     gap: 16px;
-    margin-top: 24px;
+    margin-top: 12px;
 }
 .ola-auth--register .ola-auth-actions {
     margin-top: 10px;
@@ -287,9 +316,6 @@
     .ola-auth-visual {
         width: min(100%, 480px);
         justify-self: center;
-    }
-    .ola-auth-social > div {
-        gap: 10px;
     }
     .ola-auth-footer {
         padding-bottom: 32px;

@@ -53,7 +53,10 @@ class StorefrontController extends Controller
 
         return Inertia::render('storefront/orders', [
             'customerName' => $customer->name,
-            'cartCount' => CartItem::query()->whereHas('cart', fn (Builder $query) => $query->where('customer_user_id', $customer->id))->count(),
+            'cartCount' => (int) CartItem::query()
+                ->join('carts', 'carts.id', '=', 'cart_items.cart_id')
+                ->where('carts.customer_user_id', $customer->id)
+                ->sum('cart_items.quantity'),
             'tabs' => $tabs->values(),
             'active' => $active,
             'orders' => $this->customerOrders($customer)
@@ -71,6 +74,10 @@ class StorefrontController extends Controller
                         'number' => $order->order_number,
                         'href' => route('otoms.orders.show', $order->order_number, absolute: false),
                         'status' => $order->order_status->customerLabel(),
+                        'statusKey' => $order->order_status->value,
+                        'fulfillmentType' => $order->fulfillment_type,
+                        'paymentMethod' => $order->payment_method,
+                        'customNote' => $order->custom_note,
                         'total' => $order->total_price,
                         'placedAt' => $order->created_at?->toIso8601String(),
                         'title' => $first?->menu_name_at_order ?? 'Pesanan Ola Toast',

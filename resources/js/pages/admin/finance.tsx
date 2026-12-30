@@ -1,6 +1,16 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, Filter, Receipt, Search, Store } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { Download, Eye, Filter, Printer, Receipt, Search, Store } from 'lucide-react';
+import { type FormEvent, useCallback, useState } from 'react';
+import {
+    RevenueTrendChart,
+    type TrendPoint,
+} from '@/components/admin/revenue-trend-chart';
+import { LiveSyncToast } from '@/components/live-sync-toast';
+import {
+    getTodayWita,
+    OlaDatePicker,
+    shiftIsoDate,
+} from '@/components/ola-date-picker';
 import { OlaSelect } from '@/components/ola-select';
 import { formatRupiah } from '@/components/storefront/product-card';
 import {
@@ -10,15 +20,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useLiveSync } from '@/hooks/use-live-sync';
 import { AdminLayout } from '@/layouts/admin-layout';
-
-type TrendPoint = {
-    key: string;
-    label: string;
-    fullLabel: string;
-    revenue: number;
-    count: number;
-};
 
 type OrderItemDetail = {
     id: number;
@@ -111,6 +114,25 @@ function statusBadgeClass(status: string): string {
     return 'is-muted';
 }
 
+function getPresetDateRange(period: 'daily' | 'monthly'): {
+    from: string;
+    to: string;
+} {
+    const today = getTodayWita();
+    if (period === 'monthly') {
+        const year = today.slice(0, 4);
+        return {
+            from: `${year}-01-01`,
+            to: `${year}-12-31`,
+        };
+    }
+
+    return {
+        from: shiftIsoDate(today, -6),
+        to: today,
+    };
+}
+
 export default function AdminFinance({
     filters,
     rangeLabel,
@@ -119,24 +141,104 @@ export default function AdminFinance({
     orders,
 }: Props) {
     const [period, setPeriod] = useState(filters.period);
-    const [dateFrom, setDateFrom] = useState(filters.date_from);
-    const [dateTo, setDateTo] = useState(filters.date_to);
+    const [dateFrom, setDateFrom] = useState(
+        () =>
+            filters.date_from ||
+            getPresetDateRange(
+                filters.period === 'monthly' ? 'monthly' : 'daily',
+            ).from,
+    );
+    const [dateTo, setDateTo] = useState(
+        () =>
+            filters.date_to ||
+            getPresetDateRange(
+                filters.period === 'monthly' ? 'monthly' : 'daily',
+            ).to,
+    );
     const [channel, setChannel] = useState(filters.sales_channel);
     const [payment, setPayment] = useState(filters.payment_method);
     const [status, setStatus] = useState(filters.order_status);
     const [search, setSearch] = useState(filters.search);
     const [detailOrder, setDetailOrder] = useState<FinanceOrder | null>(null);
+    const [openDropdownCount, setOpenDropdownCount] = useState(0);
 
-    const maxRevenue = Math.max(1, ...trend.map((point) => point.revenue));
+    const handleDropdownOpenChange = useCallback((isOpen: boolean) => {
+        setOpenDropdownCount((count) => Math.max(0, count + (isOpen ? 1 : -1)));
+    }, []);
+
+    const liveSignature = [
+        kpis.totalPaidOrders,
+        kpis.totalRevenue,
+        orders.data.length,
+        orders.data
+            .map(
+                (order) =>
+                    `${order.id}:${order.orderStatus}:${order.paidAt ?? ''}`,
+            )
+            .join('|'),
+    ].join('::');
+
+    const sync = useLiveSync({
+        only: ['kpis', 'trend', 'orders', 'rangeLabel'],
+        signature: liveSignature,
+        intervalMs: 20000,
+        enabled: detailOrder === null && openDropdownCount === 0,
+        changeMessage: {
+            title: 'Data Keuangan Diperbarui',
+            description: 'Transaksi atau ringkasan omzet terbaru telah dimuat.',
+            sound: 'status',
+        },
+    });
+
+    const queryParams = new URLSearchParams();
+    queryParams.set('period', filters.period);
+    if (filters.date_from) queryParams.set('date_from', filters.date_from);
+    if (filters.date_to) queryParams.set('date_to', filters.date_to);
+    if (filters.sales_channel !== 'all') {
+        queryParams.set('sales_channel', filters.sales_channel);
+    }
+    if (filters.payment_method !== 'all') {
+        queryParams.set('payment_method', filters.payment_method);
+    }
+    if (filters.order_status !== 'all') {
+        queryParams.set('order_status', filters.order_status);
+    }
+    if (filters.search.trim()) {
+        queryParams.set('search', filters.search.trim());
+    }
+    const filterQuery = queryParams.toString();
+    const exportCsvUrl = filterQuery
+        ? `/admin/finance/export?${filterQuery}`
+        : '/admin/finance/export';
+    const printReportUrl = filterQuery
+        ? `/admin/finance/print?${filterQuery}`
+        : '/admin/finance/print';
+
+    function handlePeriodChange(nextPeriod: 'daily' | 'monthly' | 'custom') {
+        setPeriod(nextPeriod);
+        if (nextPeriod === 'daily' || nextPeriod === 'monthly') {
+            const range = getPresetDateRange(nextPeriod);
+            setDateFrom(range.from);
+            setDateTo(range.to);
+            return;
+        }
+
+        if (!dateFrom || !dateTo) {
+            const fallback = getPresetDateRange('daily');
+            setDateFrom(dateFrom || fallback.from);
+            setDateTo(dateTo || fallback.to);
+        }
+    }
 
     function applyFilters(event?: FormEvent) {
         if (event) event.preventDefault();
+        const isCustom = period === 'custom';
         router.get(
             '/admin/finance',
             {
                 period,
-                date_from: dateFrom || undefined,
-                date_to: dateTo || undefined,
+                date_from: isCustom ? dateFrom || undefined : undefined,
+                date_to: isCustom ? dateTo || undefined : undefined,
                 sales_channel: channel !== 'all' ? channel : undefined,
                 payment_method: payment !== 'all' ? payment : undefined,
                 order_status: status !== 'all' ? status : undefined,
@@ -147,9 +249,10 @@ export default function AdminFinance({
     }
 
     function resetFilters() {
+        const defaultRange = getPresetDateRange('daily');
         setPeriod('daily');
-        setDateFrom('');
-        setDateTo('');
+        setDateFrom(defaultRange.from);
+        setDateTo(defaultRange.to);
         setChannel('all');
         setPayment('all');
         setStatus('all');
@@ -202,39 +305,10 @@ export default function AdminFinance({
                     </div>
                 </div>
 
-                <div
-                    className="ola-admin-chart"
-                    aria-label="Grafik tren pendapatan"
-                >
-                    {trend.map((point) => {
-                        const isPeak =
-                            point.revenue > 0 && point.revenue === maxRevenue;
-                        const heightPct =
-                            point.revenue > 0
-                                ? Math.max(
-                                      10,
-                                      Math.round(
-                                          (point.revenue / maxRevenue) * 100,
-                                      ),
-                                  )
-                                : 3;
-                        return (
-                            <div
-                                key={point.key}
-                                className="ola-admin-chart-col"
-                                title={`${point.fullLabel}: ${formatRupiah(point.revenue)} (${point.count} transaksi)`}
-                            >
-                                <div
-                                    className={`ola-admin-chart-bar${isPeak ? ' is-peak' : ''}`}
-                                    style={{ height: `${heightPct}%` }}
-                                />
-                                <span className="ola-admin-chart-label">
-                                    {point.label}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </div>
+                <RevenueTrendChart
+                    data={trend}
+                    ariaLabel="Grafik tren pendapatan"
+                />
             </section>
 
             {/* 3 KPI Summary Cards matching Figma 121:2513 */}
@@ -297,7 +371,9 @@ export default function AdminFinance({
             </section>
 
             {/* Filterable Order History Panel */}
-            <section className="ola-admin-panel">
+            <section
+                className={`ola-admin-panel${sync.justUpdated ? ' ola-sync-updated' : ''}`}
+            >
                 <div className="ola-admin-panel-header">
                     <div>
                         <h2 className="ola-admin-panel-title">
@@ -308,6 +384,27 @@ export default function AdminFinance({
                             dan tidak dibatalkan.
                         </p>
                     </div>
+                    <div className="ola-admin-hero-actions">
+                        <a
+                            href={exportCsvUrl}
+                            className="ola-admin-btn-outline"
+                            style={{ minHeight: 40, padding: '0 16px', fontSize: 13 }}
+                            download
+                        >
+                            <Download size={15} />
+                            <span>Ekspor CSV</span>
+                        </a>
+                        <a
+                            href={printReportUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ola-admin-btn-primary"
+                            style={{ minHeight: 40, padding: '0 16px', fontSize: 13 }}
+                        >
+                            <Printer size={15} />
+                            <span>Cetak / PDF Laporan</span>
+                        </a>
+                    </div>
                 </div>
 
                 <form onSubmit={applyFilters} className="ola-admin-filter-grid">
@@ -316,8 +413,9 @@ export default function AdminFinance({
                         <OlaSelect
                             id="fin-period"
                             value={period}
+                            onOpenChange={handleDropdownOpenChange}
                             onValueChange={(value) =>
-                                setPeriod(
+                                handlePeriodChange(
                                     value as 'daily' | 'monthly' | 'custom',
                                 )
                             }
@@ -330,22 +428,44 @@ export default function AdminFinance({
                     </div>
                     <div className="ola-admin-field">
                         <label htmlFor="fin-from">Dari Tanggal</label>
-                        <input
+                        <OlaDatePicker
                             id="fin-from"
-                            type="date"
-                            className="ola-admin-input"
                             value={dateFrom}
-                            onChange={(e) => setDateFrom(e.target.value)}
+                            max={
+                                period === 'custom' && dateTo
+                                    ? dateTo
+                                    : undefined
+                            }
+                            disabled={period !== 'custom'}
+                            disabledTitle="Pilih periode Kustom untuk mengubah tanggal secara manual"
+                            onOpenChange={handleDropdownOpenChange}
+                            onChange={(nextFrom) => {
+                                setDateFrom(nextFrom);
+                                if (dateTo && nextFrom > dateTo) {
+                                    setDateTo(nextFrom);
+                                }
+                            }}
                         />
                     </div>
                     <div className="ola-admin-field">
                         <label htmlFor="fin-to">Sampai Tanggal</label>
-                        <input
+                        <OlaDatePicker
                             id="fin-to"
-                            type="date"
-                            className="ola-admin-input"
                             value={dateTo}
-                            onChange={(e) => setDateTo(e.target.value)}
+                            min={
+                                period === 'custom' && dateFrom
+                                    ? dateFrom
+                                    : undefined
+                            }
+                            disabled={period !== 'custom'}
+                            disabledTitle="Pilih periode Kustom untuk mengubah tanggal secara manual"
+                            onOpenChange={handleDropdownOpenChange}
+                            onChange={(nextTo) => {
+                                setDateTo(nextTo);
+                                if (dateFrom && nextTo < dateFrom) {
+                                    setDateFrom(nextTo);
+                                }
+                            }}
                         />
                     </div>
                     <div className="ola-admin-field">
@@ -353,6 +473,7 @@ export default function AdminFinance({
                         <OlaSelect
                             id="fin-channel"
                             value={channel}
+                            onOpenChange={handleDropdownOpenChange}
                             onValueChange={(value) =>
                                 setChannel(value as 'all' | 'online' | 'on_site')
                             }
@@ -368,6 +489,7 @@ export default function AdminFinance({
                         <OlaSelect
                             id="fin-payment"
                             value={payment}
+                            onOpenChange={handleDropdownOpenChange}
                             onValueChange={(value) =>
                                 setPayment(value as 'all' | 'cash' | 'qris')
                             }
@@ -383,6 +505,7 @@ export default function AdminFinance({
                         <OlaSelect
                             id="fin-status"
                             value={status}
+                            onOpenChange={handleDropdownOpenChange}
                             onValueChange={setStatus}
                             options={[
                                 { value: 'all', label: 'Semua Status' },
@@ -539,21 +662,45 @@ export default function AdminFinance({
                                         </strong>
                                     </td>
                                     <td>
-                                        <button
-                                            type="button"
-                                            className="ola-admin-btn-outline"
+                                        <div
                                             style={{
-                                                minHeight: 34,
-                                                padding: '0 12px',
-                                                fontSize: 12.5,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 6,
+                                                flexWrap: 'wrap',
                                             }}
-                                            onClick={() =>
-                                                setDetailOrder(order)
-                                            }
                                         >
-                                            <Eye size={14} />
-                                            <span>Lihat</span>
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="ola-admin-btn-outline"
+                                                style={{
+                                                    minHeight: 34,
+                                                    padding: '0 12px',
+                                                    fontSize: 12.5,
+                                                }}
+                                                onClick={() =>
+                                                    setDetailOrder(order)
+                                                }
+                                            >
+                                                <Eye size={14} />
+                                                <span>Lihat</span>
+                                            </button>
+                                            <a
+                                                href={`/admin/orders/${order.orderNumber}/receipt`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="ola-admin-btn-ghost"
+                                                style={{
+                                                    minHeight: 34,
+                                                    padding: '0 10px',
+                                                    fontSize: 12.5,
+                                                }}
+                                                title={`Lihat / cetak struk #${order.orderNumber}`}
+                                                aria-label={`Lihat / cetak struk pesanan ${order.orderNumber}`}
+                                            >
+                                                <Receipt size={14} />
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -743,10 +890,36 @@ export default function AdminFinance({
                                     ))}
                                 </div>
                             </div>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'flex-end',
+                                    paddingTop: 4,
+                                }}
+                            >
+                                <a
+                                    href={`/admin/orders/${detailOrder.orderNumber}/receipt`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="ola-admin-btn-primary"
+                                    style={{
+                                        minHeight: 40,
+                                        padding: '0 18px',
+                                        fontSize: 13.5,
+                                    }}
+                                >
+                                    <Receipt size={15} />
+                                    <span>Lihat / Cetak Struk</span>
+                                </a>
+                            </div>
                         </div>
                     )}
                 </DialogContent>
             </Dialog>
+            <LiveSyncToast
+                notice={sync.notice}
+                onDismiss={sync.dismissToast}
+            />
         </AdminLayout>
     );
 }

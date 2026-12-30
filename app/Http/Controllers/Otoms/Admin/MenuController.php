@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Otoms\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Otoms\Admin\MoveMenuCategoryRequest;
 use App\Http\Requests\Otoms\Admin\StoreMenuRequest;
 use App\Http\Requests\Otoms\Admin\ToggleAvailabilityRequest;
 use App\Http\Requests\Otoms\Admin\UpdateMenuRequest;
@@ -84,6 +85,36 @@ class MenuController extends Controller
         ]);
 
         return to_route('otoms.admin.stock')->with('status', 'Menu diperbarui.');
+    }
+
+    public function updateCategory(MoveMenuCategoryRequest $request, Menu $menu): RedirectResponse
+    {
+        $toCategoryId = $request->integer('category_id');
+
+        $fromCategoryId = DB::transaction(function () use ($menu, $toCategoryId): int {
+            $locked = Menu::query()->lockForUpdate()->findOrFail($menu->id);
+            $previousCategoryId = (int) $locked->category_id;
+
+            if ($previousCategoryId !== $toCategoryId) {
+                $locked->update(['category_id' => $toCategoryId]);
+            }
+
+            return $previousCategoryId;
+        });
+
+        if ($fromCategoryId !== $toCategoryId) {
+            Log::info('catalog.audit', [
+                'actor_id' => $request->user()->id,
+                'actor_name' => $request->user()->name,
+                'entity' => 'menu',
+                'entity_id' => $menu->id,
+                'action' => 'category_moved',
+                'from_category_id' => $fromCategoryId,
+                'to_category_id' => $toCategoryId,
+            ]);
+        }
+
+        return to_route('otoms.admin.stock')->with('status', 'Kategori menu diperbarui.');
     }
 
     public function toggle(ToggleAvailabilityRequest $request, Menu $menu): RedirectResponse

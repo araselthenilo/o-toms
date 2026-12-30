@@ -1,15 +1,32 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    AlertCircle,
     Check,
+    ChevronDown,
+    ChevronUp,
+    FolderInput,
     Minus,
-    Package,
     Pencil,
     Plus,
     Sparkles,
     Tag,
     Trash2,
+    X,
+    ZoomIn,
 } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import {
+    type FocusEvent,
+    type FormEvent,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
+import {
+    QuantityStepper,
+    RupiahInput,
+} from '@/components/admin/numeric-inputs';
+import { LiveSyncToast } from '@/components/live-sync-toast';
 import { OlaSelect } from '@/components/ola-select';
 import { formatRupiah } from '@/components/storefront/product-card';
 import {
@@ -19,6 +36,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useLiveSync } from '@/hooks/use-live-sync';
 import { AdminLayout } from '@/layouts/admin-layout';
 
 type CategoryItem = {
@@ -73,6 +91,11 @@ type Props = {
 
 type TabKey = 'menus' | 'toppings' | 'categories';
 type StockFilter = 'all' | 'low' | 'out';
+type ImagePreview = {
+    src: string;
+    name: string;
+    categoryLabel: string;
+};
 
 function variantBadge(variant: VariantItem): {
     label: string;
@@ -87,13 +110,49 @@ function variantBadge(variant: VariantItem): {
     return { label: 'Aman', className: 'is-ok' };
 }
 
-function VariantStockControl({ variant }: { variant: VariantItem }) {
+function VariantStockControl({
+    variant,
+    onEditStateChange,
+    onLocalMutation,
+}: {
+    variant: VariantItem;
+    onEditStateChange: (variantId: number, isEditing: boolean) => void;
+    onLocalMutation: () => void;
+}) {
     const [qty, setQty] = useState(variant.stockQty);
     const [saving, setSaving] = useState(false);
+    const [focused, setFocused] = useState(false);
     const dirty = qty !== variant.stockQty;
+    const isEditing = focused || dirty || saving;
+
+    useEffect(() => {
+        onEditStateChange(variant.id, isEditing);
+    }, [variant.id, isEditing, onEditStateChange]);
+
+    useEffect(() => {
+        return () => {
+            onEditStateChange(variant.id, false);
+        };
+    }, [variant.id, onEditStateChange]);
+
+    function handleBlur(event: FocusEvent<HTMLDivElement>) {
+        if (
+            event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget)
+        ) {
+            return;
+        }
+        setFocused(false);
+    }
+
+    function cancel() {
+        if (saving) return;
+        setQty(variant.stockQty);
+    }
 
     function save(nextQty: number) {
         const clamped = Math.max(0, nextQty);
+        onLocalMutation();
         setQty(clamped);
         setSaving(true);
         router.patch(
@@ -107,7 +166,11 @@ function VariantStockControl({ variant }: { variant: VariantItem }) {
     }
 
     return (
-        <div className="ola-admin-stock-stepper">
+        <div
+            className="ola-admin-stock-stepper"
+            onFocus={() => setFocused(true)}
+            onBlur={handleBlur}
+        >
             <button
                 type="button"
                 className="ola-admin-step-btn"
@@ -119,13 +182,28 @@ function VariantStockControl({ variant }: { variant: VariantItem }) {
             </button>
             <input
                 type="number"
+                inputMode="numeric"
                 min={0}
+                step={1}
                 className="ola-admin-step-input"
                 aria-label={`Jumlah stok ${variant.size}`}
+                disabled={saving}
                 value={qty}
                 onChange={(event) => {
                     const parsed = Number.parseInt(event.target.value, 10);
                     setQty(Number.isNaN(parsed) ? 0 : Math.max(0, parsed));
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        cancel();
+                        event.currentTarget.blur();
+                    } else if (event.key === 'Enter') {
+                        event.preventDefault();
+                        if (dirty && !saving) {
+                            save(qty);
+                        }
+                    }
                 }}
             />
             <button
@@ -138,21 +216,28 @@ function VariantStockControl({ variant }: { variant: VariantItem }) {
                 <Plus size={14} />
             </button>
             {dirty && (
-                <button
-                    type="button"
-                    className="ola-admin-step-btn"
-                    aria-label="Simpan stok"
-                    title="Simpan perubahan stok"
-                    disabled={saving}
-                    onClick={() => save(qty)}
-                    style={{
-                        background: 'var(--ola-brown)',
-                        color: 'var(--ola-cream)',
-                        borderColor: 'var(--ola-brown)',
-                    }}
-                >
-                    <Check size={14} />
-                </button>
+                <>
+                    <button
+                        type="button"
+                        className="ola-admin-step-btn ola-admin-step-save-btn"
+                        aria-label="Simpan stok"
+                        title="Simpan perubahan stok"
+                        disabled={saving}
+                        onClick={() => save(qty)}
+                    >
+                        <Check size={14} />
+                    </button>
+                    <button
+                        type="button"
+                        className="ola-admin-step-btn ola-admin-step-cancel-btn"
+                        aria-label="Batalkan perubahan stok"
+                        title="Batalkan perubahan"
+                        disabled={saving}
+                        onClick={cancel}
+                    >
+                        <X size={14} />
+                    </button>
+                </>
             )}
         </div>
     );
@@ -186,6 +271,78 @@ export default function AdminStock({
     const [categoryModalOpen, setCategoryModalOpen] = useState(false);
     const [editingCategory, setEditingCategory] =
         useState<CategoryItem | null>(null);
+
+    const pageErrors = usePage<{ errors?: Record<string, string> }>().props
+        .errors;
+
+    const [previewImage, setPreviewImage] = useState<ImagePreview | null>(null);
+    const [expandedCategories, setExpandedCategories] = useState<
+        Record<number, boolean>
+    >({});
+    const [blockedCategoryId, setBlockedCategoryId] = useState<number | null>(
+        null,
+    );
+    const [movingMenuId, setMovingMenuId] = useState<number | null>(null);
+    const [assignTarget, setAssignTarget] = useState<CategoryItem | null>(null);
+    const [selectedAssignMenuIds, setSelectedAssignMenuIds] = useState<
+        number[]
+    >([]);
+
+    const editingVariantsRef = useRef<Set<number>>(new Set());
+    const [editingVariantCount, setEditingVariantCount] = useState(0);
+
+    const handleVariantEditStateChange = useCallback(
+        (variantId: number, isEditing: boolean) => {
+            const set = editingVariantsRef.current;
+            const prevSize = set.size;
+            if (isEditing) {
+                set.add(variantId);
+            } else {
+                set.delete(variantId);
+            }
+            if (set.size !== prevSize) {
+                setEditingVariantCount(set.size);
+            }
+        },
+        [],
+    );
+
+    const anyModalOpen =
+        menuModalOpen ||
+        variantModalOpen ||
+        toppingModalOpen ||
+        categoryModalOpen ||
+        previewImage !== null ||
+        assignTarget !== null;
+
+    const liveSignature = [
+        menus
+            .map(
+                (menu) =>
+                    `${menu.id}@${menu.categoryId}:${menu.isActive ? 1 : 0}:${menu.variants
+                        .map(
+                            (variant) =>
+                                `${variant.id}=${variant.stockQty}/${variant.isSoldOut ? 1 : 0}`,
+                        )
+                        .join(',')}`,
+            )
+            .join('|'),
+        toppings
+            .map((topping) => `${topping.id}:${topping.isActive ? 1 : 0}`)
+            .join('|'),
+    ].join('::');
+
+    const sync = useLiveSync({
+        only: ['categories', 'menus', 'toppings', 'summary', 'lastUpdated'],
+        signature: liveSignature,
+        intervalMs: 15000,
+        enabled: !anyModalOpen && editingVariantCount === 0 && movingMenuId === null,
+        changeMessage: {
+            title: 'Stok Katalog Diperbarui',
+            description: 'Ketersediaan menu atau jumlah stok telah berubah.',
+            sound: 'status',
+        },
+    });
 
     // Forms
     const menuForm = useForm<{
@@ -229,11 +386,86 @@ export default function AdminStock({
         name: '',
     });
 
-    function openCreateMenu() {
+    const assignForm = useForm<{ menu_ids: number[] }>({
+        menu_ids: [],
+    });
+
+    function toggleCategoryExpand(categoryId: number) {
+        setExpandedCategories((prev) => ({
+            ...prev,
+            [categoryId]: !prev[categoryId],
+        }));
+    }
+
+    function openAssignModal(category: CategoryItem) {
+        assignForm.clearErrors();
+        setSelectedAssignMenuIds([]);
+        setAssignTarget(category);
+    }
+
+    function toggleAssignMenu(menuId: number) {
+        setSelectedAssignMenuIds((prev) =>
+            prev.includes(menuId)
+                ? prev.filter((id) => id !== menuId)
+                : [...prev, menuId],
+        );
+    }
+
+    function submitAssignMenus(event: FormEvent) {
+        event.preventDefault();
+        if (
+            !assignTarget ||
+            assignForm.processing ||
+            selectedAssignMenuIds.length === 0
+        ) {
+            return;
+        }
+        sync.markLocalMutation();
+        assignForm.transform(() => ({ menu_ids: selectedAssignMenuIds }));
+        assignForm.patch(`/admin/categories/${assignTarget.id}/menus`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setExpandedCategories((prev) => ({
+                    ...prev,
+                    [assignTarget.id]: true,
+                }));
+                setBlockedCategoryId(null);
+                setAssignTarget(null);
+                setSelectedAssignMenuIds([]);
+            },
+        });
+    }
+
+    function moveMenuToCategory(menu: MenuItem, nextCategoryId: number) {
+        if (movingMenuId !== null || nextCategoryId === menu.categoryId) {
+            return;
+        }
+        sync.markLocalMutation();
+        setMovingMenuId(menu.id);
+        router.patch(
+            `/admin/menus/${menu.id}/category`,
+            { category_id: nextCategoryId },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setBlockedCategoryId(null);
+                },
+                onFinish: () => setMovingMenuId(null),
+            },
+        );
+    }
+
+    function openCreateMenu(presetCategoryId?: number) {
         setEditingMenu(null);
         menuForm.clearErrors();
+        const defaultCategoryId =
+            presetCategoryId !== undefined
+                ? String(presetCategoryId)
+                : categories[0]
+                  ? String(categories[0].id)
+                  : '';
         menuForm.setData({
-            category_id: categories[0] ? String(categories[0].id) : '',
+            category_id: defaultCategoryId,
             name: '',
             is_active: true,
             image: null,
@@ -261,6 +493,7 @@ export default function AdminStock({
 
     function submitMenu(event: FormEvent) {
         event.preventDefault();
+        sync.markLocalMutation();
         const url = editingMenu
             ? `/admin/menus/${editingMenu.id}`
             : '/admin/menus';
@@ -299,6 +532,7 @@ export default function AdminStock({
 
     function submitVariant(event: FormEvent) {
         event.preventDefault();
+        sync.markLocalMutation();
         if (editingVariant) {
             variantForm.patch(`/admin/variants/${editingVariant.id}`, {
                 preserveScroll: true,
@@ -339,6 +573,7 @@ export default function AdminStock({
 
     function submitTopping(event: FormEvent) {
         event.preventDefault();
+        sync.markLocalMutation();
         const url = editingTopping
             ? `/admin/toppings/${editingTopping.id}`
             : '/admin/toppings';
@@ -365,6 +600,7 @@ export default function AdminStock({
 
     function submitCategory(event: FormEvent) {
         event.preventDefault();
+        sync.markLocalMutation();
         if (editingCategory) {
             categoryForm.patch(`/admin/categories/${editingCategory.id}`, {
                 preserveScroll: true,
@@ -384,6 +620,7 @@ export default function AdminStock({
                 `Arsipkan "${label}"? Riwayat pesanan pelanggan tetap aman dan tidak terpengaruh.`,
             )
         ) {
+            sync.markLocalMutation();
             router.delete(url, { preserveScroll: true });
         }
     }
@@ -427,7 +664,7 @@ export default function AdminStock({
                         onClick={openCreateCategory}
                     >
                         <Tag size={16} />
-                        <span>Kategori</span>
+                        <span>Tambah Kategori</span>
                     </button>
                     <button
                         type="button"
@@ -440,7 +677,7 @@ export default function AdminStock({
                     <button
                         type="button"
                         className="ola-admin-btn-primary"
-                        onClick={openCreateMenu}
+                        onClick={() => openCreateMenu()}
                     >
                         <Plus size={18} />
                         <span>Tambah Menu</span>
@@ -479,15 +716,17 @@ export default function AdminStock({
             </section>
 
             {/* Main Catalog Panel */}
-            <section className="ola-admin-panel">
+            <section
+                className={`ola-admin-panel${sync.justUpdated ? ' ola-sync-updated' : ''}`}
+            >
                 <div className="ola-admin-panel-header">
                     <div>
                         <h2 className="ola-admin-panel-title">
                             {tab === 'menus'
                                 ? 'Katalog Menu & Varian'
                                 : tab === 'toppings'
-                                  ? 'Daftar Topping'
-                                  : 'Kategori Menu'}
+                                    ? 'Daftar Topping'
+                                    : 'Kategori Menu'}
                         </h2>
                         <p className="ola-admin-panel-meta">
                             Pembaruan terakhir {updatedLabel}. Semua penghapusan
@@ -576,25 +815,42 @@ export default function AdminStock({
                                 >
                                     <div className="ola-admin-menu-top">
                                         <div className="ola-admin-menu-info">
-                                            <div className="ola-admin-thumb">
-                                                {menu.imageUrl ? (
-                                                    <img
-                                                        src={menu.imageUrl}
-                                                        alt={menu.name}
-                                                        onError={(event) => {
-                                                            event.currentTarget.onerror =
-                                                                null;
-                                                            event.currentTarget.src =
-                                                                '/images/placeholder-toast.svg';
-                                                        }}
-                                                    />
-                                                ) : (
-                                                    <img
-                                                        src="/images/placeholder-toast.svg"
-                                                        alt={menu.name}
-                                                    />
-                                                )}
-                                            </div>
+                                            <button
+                                                type="button"
+                                                className="ola-admin-thumb ola-admin-thumb-btn"
+                                                title="Klik untuk memperbesar gambar"
+                                                aria-label={`Lihat gambar besar ${menu.name}`}
+                                                onClick={() =>
+                                                    setPreviewImage({
+                                                        src:
+                                                            menu.imageUrl ||
+                                                            '/images/placeholder-toast.svg',
+                                                        name: menu.name,
+                                                        categoryLabel:
+                                                            menu.categoryName,
+                                                    })
+                                                }
+                                            >
+                                                <img
+                                                    src={
+                                                        menu.imageUrl ||
+                                                        '/images/placeholder-toast.svg'
+                                                    }
+                                                    alt={menu.name}
+                                                    onError={(event) => {
+                                                        event.currentTarget.onerror =
+                                                            null;
+                                                        event.currentTarget.src =
+                                                            '/images/placeholder-toast.svg';
+                                                    }}
+                                                />
+                                                <span
+                                                    className="ola-admin-thumb-overlay"
+                                                    aria-hidden="true"
+                                                >
+                                                    <ZoomIn size={18} />
+                                                </span>
+                                            </button>
                                             <div>
                                                 <h3 className="ola-admin-menu-name">
                                                     {menu.name}
@@ -611,7 +867,8 @@ export default function AdminStock({
                                             <button
                                                 type="button"
                                                 className={`ola-admin-toggle${menu.isActive ? ' is-on' : ' is-off'}`}
-                                                onClick={() =>
+                                                onClick={() => {
+                                                    sync.markLocalMutation();
                                                     router.patch(
                                                         `/admin/menus/${menu.id}/availability`,
                                                         {
@@ -621,8 +878,8 @@ export default function AdminStock({
                                                         {
                                                             preserveScroll: true,
                                                         },
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                             >
                                                 {menu.isActive
                                                     ? 'Aktif'
@@ -630,12 +887,7 @@ export default function AdminStock({
                                             </button>
                                             <button
                                                 type="button"
-                                                className="ola-admin-btn-outline"
-                                                style={{
-                                                    minHeight: 34,
-                                                    padding: '0 12px',
-                                                    fontSize: 12.5,
-                                                }}
+                                                className="ola-admin-btn-outline ola-admin-add-variant-btn"
                                                 onClick={() =>
                                                     openCreateVariant(menu.id)
                                                 }
@@ -645,7 +897,7 @@ export default function AdminStock({
                                             </button>
                                             <button
                                                 type="button"
-                                                className="ola-admin-step-btn"
+                                                className="ola-admin-step-btn ola-admin-icon-btn"
                                                 aria-label={`Edit ${menu.name}`}
                                                 onClick={() =>
                                                     openEditMenu(menu)
@@ -655,7 +907,7 @@ export default function AdminStock({
                                             </button>
                                             <button
                                                 type="button"
-                                                className="ola-admin-btn-ghost-danger"
+                                                className="ola-admin-step-btn ola-admin-icon-btn is-danger"
                                                 aria-label={`Arsipkan ${menu.name}`}
                                                 onClick={() =>
                                                     confirmArchive(
@@ -664,7 +916,7 @@ export default function AdminStock({
                                                     )
                                                 }
                                             >
-                                                <Trash2 size={15} />
+                                                <Trash2 size={14} />
                                             </button>
                                         </div>
                                     </div>
@@ -679,55 +931,69 @@ export default function AdminStock({
                                                         key={variant.id}
                                                         className="ola-admin-variant-row"
                                                     >
-                                                        <strong>
-                                                            {variant.size}
-                                                        </strong>
-                                                        <span>
-                                                            {formatRupiah(
-                                                                variant.price,
-                                                            )}
-                                                        </span>
-                                                        <VariantStockControl
-                                                            key={`${variant.id}-${variant.stockQty}`}
-                                                            variant={variant}
-                                                        />
-                                                        <div>
+                                                        <div className="ola-admin-variant-lead">
+                                                            <span className="ola-admin-variant-size">
+                                                                {variant.size}
+                                                            </span>
+                                                            <span className="ola-admin-variant-price">
+                                                                {formatRupiah(
+                                                                    variant.price,
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        <div className="ola-admin-variant-controls">
+                                                            <VariantStockControl
+                                                                key={`${variant.id}-${variant.stockQty}`}
+                                                                variant={
+                                                                    variant
+                                                                }
+                                                                onEditStateChange={
+                                                                    handleVariantEditStateChange
+                                                                }
+                                                                onLocalMutation={
+                                                                    sync.markLocalMutation
+                                                                }
+                                                            />
                                                             <span
-                                                                className={`ola-admin-badge ${badge.className}`}
+                                                                className={`ola-admin-badge ola-admin-variant-status ${badge.className}`}
                                                             >
                                                                 {badge.label}
                                                             </span>
-                                                        </div>
-                                                        <div className="ola-admin-row-actions">
-                                                            <button
-                                                                type="button"
-                                                                className="ola-admin-step-btn"
-                                                                aria-label={`Edit varian ${variant.size}`}
-                                                                onClick={() =>
-                                                                    openEditVariant(
-                                                                        variant,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <Pencil
-                                                                    size={13}
-                                                                />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className="ola-admin-btn-ghost-danger"
-                                                                aria-label={`Arsipkan varian ${variant.size}`}
-                                                                onClick={() =>
-                                                                    confirmArchive(
-                                                                        `${menu.name} (${variant.size})`,
-                                                                        `/admin/variants/${variant.id}`,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <Trash2
-                                                                    size={14}
-                                                                />
-                                                            </button>
+                                                            <div className="ola-admin-row-actions ola-admin-variant-actions">
+                                                                <button
+                                                                    type="button"
+                                                                    className="ola-admin-step-btn ola-admin-icon-btn"
+                                                                    aria-label={`Edit varian ${variant.size}`}
+                                                                    onClick={() =>
+                                                                        openEditVariant(
+                                                                            variant,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Pencil
+                                                                        size={
+                                                                            13
+                                                                        }
+                                                                    />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="ola-admin-step-btn ola-admin-icon-btn is-danger"
+                                                                    aria-label={`Arsipkan varian ${variant.size}`}
+                                                                    onClick={() =>
+                                                                        confirmArchive(
+                                                                            `${menu.name} (${variant.size})`,
+                                                                            `/admin/variants/${variant.id}`,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Trash2
+                                                                        size={
+                                                                            13
+                                                                        }
+                                                                    />
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 );
@@ -755,28 +1021,40 @@ export default function AdminStock({
                         )}
                         {toppings.map((topping) => (
                             <div key={topping.id} className="ola-admin-list-row">
-                                <div
-                                    className="ola-admin-thumb"
-                                    style={{ width: 48, height: 48 }}
+                                <button
+                                    type="button"
+                                    className="ola-admin-thumb ola-admin-thumb-btn"
+                                    title="Klik untuk memperbesar gambar"
+                                    aria-label={`Lihat gambar besar ${topping.name}`}
+                                    onClick={() =>
+                                        setPreviewImage({
+                                            src:
+                                                topping.imageUrl ||
+                                                '/images/placeholder-toast.svg',
+                                            name: topping.name,
+                                            categoryLabel: 'Topping tambahan',
+                                        })
+                                    }
                                 >
-                                    {topping.imageUrl ? (
-                                        <img
-                                            src={topping.imageUrl}
-                                            alt={topping.name}
-                                            onError={(event) => {
-                                                event.currentTarget.onerror =
-                                                    null;
-                                                event.currentTarget.src =
-                                                    '/images/placeholder-toast.svg';
-                                            }}
-                                        />
-                                    ) : (
-                                        <img
-                                            src="/images/placeholder-toast.svg"
-                                            alt={topping.name}
-                                        />
-                                    )}
-                                </div>
+                                    <img
+                                        src={
+                                            topping.imageUrl ||
+                                            '/images/placeholder-toast.svg'
+                                        }
+                                        alt={topping.name}
+                                        onError={(event) => {
+                                            event.currentTarget.onerror = null;
+                                            event.currentTarget.src =
+                                                '/images/placeholder-toast.svg';
+                                        }}
+                                    />
+                                    <span
+                                        className="ola-admin-thumb-overlay"
+                                        aria-hidden="true"
+                                    >
+                                        <ZoomIn size={18} />
+                                    </span>
+                                </button>
                                 <div>
                                     <p className="ola-admin-menu-name">
                                         {topping.name}
@@ -790,7 +1068,8 @@ export default function AdminStock({
                                     <button
                                         type="button"
                                         className={`ola-admin-toggle${topping.isActive ? ' is-on' : ' is-off'}`}
-                                        onClick={() =>
+                                        onClick={() => {
+                                            sync.markLocalMutation();
                                             router.patch(
                                                 `/admin/toppings/${topping.id}/availability`,
                                                 {
@@ -798,8 +1077,8 @@ export default function AdminStock({
                                                         !topping.isActive,
                                                 },
                                                 { preserveScroll: true },
-                                            )
-                                        }
+                                            );
+                                        }}
                                     >
                                         {topping.isActive
                                             ? 'Aktif'
@@ -809,7 +1088,7 @@ export default function AdminStock({
                                 <div className="ola-admin-row-actions">
                                     <button
                                         type="button"
-                                        className="ola-admin-step-btn"
+                                        className="ola-admin-step-btn ola-admin-icon-btn"
                                         aria-label={`Edit ${topping.name}`}
                                         onClick={() => openEditTopping(topping)}
                                     >
@@ -817,7 +1096,7 @@ export default function AdminStock({
                                     </button>
                                     <button
                                         type="button"
-                                        className="ola-admin-btn-ghost-danger"
+                                        className="ola-admin-step-btn ola-admin-icon-btn is-danger"
                                         aria-label={`Arsipkan ${topping.name}`}
                                         onClick={() =>
                                             confirmArchive(
@@ -826,7 +1105,7 @@ export default function AdminStock({
                                             )
                                         }
                                     >
-                                        <Trash2 size={15} />
+                                        <Trash2 size={14} />
                                     </button>
                                 </div>
                             </div>
@@ -836,6 +1115,15 @@ export default function AdminStock({
 
                 {tab === 'categories' && (
                     <div>
+                        {pageErrors?.category && (
+                            <div
+                                className="ola-admin-category-alert"
+                                role="alert"
+                            >
+                                <AlertCircle size={16} />
+                                <span>{pageErrors.category}</span>
+                            </div>
+                        )}
                         {categories.length === 0 && (
                             <p
                                 style={{
@@ -847,52 +1135,386 @@ export default function AdminStock({
                                 Belum ada kategori terdaftar.
                             </p>
                         )}
-                        {categories.map((category) => (
-                            <div
-                                key={category.id}
-                                className="ola-admin-list-row"
-                                style={{
-                                    gridTemplateColumns:
-                                        '48px minmax(180px, 1fr) 120px auto',
-                                }}
-                            >
+                        {categories.map((category) => {
+                            const categoryMenus = menus.filter(
+                                (menu) => menu.categoryId === category.id,
+                            );
+                            const isExpanded = Boolean(
+                                expandedCategories[category.id],
+                            );
+                            const hasMenus = category.menusCount > 0;
+                            const hasOtherMenus = menus.some(
+                                (menu) => menu.categoryId !== category.id,
+                            );
+                            const showBlockedNote =
+                                blockedCategoryId === category.id && hasMenus;
+
+                            return (
                                 <div
-                                    className="ola-admin-thumb"
-                                    style={{ width: 44, height: 44 }}
+                                    key={category.id}
+                                    className="ola-admin-category-card"
                                 >
-                                    <Tag size={18} />
+                                    <div className="ola-admin-category-row">
+                                        <button
+                                            type="button"
+                                            className="ola-admin-category-toggle"
+                                            aria-expanded={isExpanded}
+                                            aria-controls={`category-panel-${category.id}`}
+                                            onClick={() =>
+                                                toggleCategoryExpand(
+                                                    category.id,
+                                                )
+                                            }
+                                        >
+                                            <div
+                                                className="ola-admin-thumb"
+                                                style={{
+                                                    width: 44,
+                                                    height: 44,
+                                                }}
+                                            >
+                                                <Tag size={18} />
+                                            </div>
+                                            <div className="ola-admin-category-title-wrap">
+                                                <strong className="ola-admin-category-name">
+                                                    {category.name}
+                                                </strong>
+                                            </div>
+                                            <span
+                                                className={`ola-admin-category-count-pill${isExpanded ? ' is-open' : ''}`}
+                                            >
+                                                <span>
+                                                    {category.menusCount} menu
+                                                </span>
+                                                {isExpanded ? (
+                                                    <ChevronUp size={14} />
+                                                ) : (
+                                                    <ChevronDown size={14} />
+                                                )}
+                                            </span>
+                                        </button>
+
+                                        <div className="ola-admin-row-actions ola-admin-category-actions">
+                                            <button
+                                                type="button"
+                                                className="ola-admin-step-btn ola-admin-icon-btn"
+                                                aria-label={`Edit kategori ${category.name}`}
+                                                onClick={() =>
+                                                    openEditCategory(category)
+                                                }
+                                            >
+                                                <Pencil size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={`ola-admin-step-btn ola-admin-icon-btn is-danger${hasMenus ? ' is-blocked' : ''}`}
+                                                aria-label={`Arsipkan kategori ${category.name}`}
+                                                aria-disabled={hasMenus}
+                                                title={
+                                                    hasMenus
+                                                        ? `Tidak dapat dihapus: masih ada ${category.menusCount} menu. Pindahkan atau arsipkan terlebih dahulu.`
+                                                        : `Arsipkan kategori ${category.name}`
+                                                }
+                                                onClick={() => {
+                                                    if (hasMenus) {
+                                                        setBlockedCategoryId(
+                                                            category.id,
+                                                        );
+                                                        setExpandedCategories(
+                                                            (prev) => ({
+                                                                ...prev,
+                                                                [category.id]: true,
+                                                            }),
+                                                        );
+                                                        return;
+                                                    }
+                                                    setBlockedCategoryId(null);
+                                                    confirmArchive(
+                                                        category.name,
+                                                        `/admin/categories/${category.id}`,
+                                                    );
+                                                }}
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {showBlockedNote && (
+                                        <div
+                                            className="ola-admin-category-warning"
+                                            role="alert"
+                                        >
+                                            <AlertCircle size={15} />
+                                            <span>
+                                                Pindahkan atau arsipkan semua
+                                                menu di kategori ini terlebih
+                                                dahulu sebelum menghapus
+                                                kategori.
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="ola-admin-category-warning-close"
+                                                aria-label="Tutup peringatan"
+                                                onClick={() =>
+                                                    setBlockedCategoryId(null)
+                                                }
+                                            >
+                                                <X size={13} />
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {isExpanded && (
+                                        <div
+                                            id={`category-panel-${category.id}`}
+                                            className="ola-admin-category-panel"
+                                        >
+                                            <div className="ola-admin-category-panel-head">
+                                                <span className="ola-admin-category-panel-label">
+                                                    {categoryMenus.length > 0
+                                                        ? `${categoryMenus.length} menu dalam kategori ini`
+                                                        : 'Kategori belum memiliki menu'}
+                                                </span>
+                                                <div className="ola-admin-category-panel-actions">
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-btn-outline ola-admin-category-quick-btn"
+                                                        disabled={
+                                                            !hasOtherMenus
+                                                        }
+                                                        title={
+                                                            hasOtherMenus
+                                                                ? 'Pilih menu dari kategori lain untuk dipindahkan ke sini'
+                                                                : 'Tidak ada menu di kategori lain'
+                                                        }
+                                                        onClick={() =>
+                                                            openAssignModal(
+                                                                category,
+                                                            )
+                                                        }
+                                                    >
+                                                        <FolderInput
+                                                            size={14}
+                                                        />
+                                                        <span>
+                                                            Pindahkan Menu ke
+                                                            Sini
+                                                        </span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-btn-primary ola-admin-category-quick-btn is-primary"
+                                                        onClick={() =>
+                                                            openCreateMenu(
+                                                                category.id,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Plus size={14} />
+                                                        <span>
+                                                            Tambah Menu Baru
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {categoryMenus.length === 0 ? (
+                                                <div className="ola-admin-category-empty">
+                                                    <p>
+                                                        Belum ada menu di
+                                                        kategori{' '}
+                                                        <strong>
+                                                            {category.name}
+                                                        </strong>
+                                                        .
+                                                    </p>
+                                                    <div className="ola-admin-category-panel-actions">
+                                                        {hasOtherMenus && (
+                                                            <button
+                                                                type="button"
+                                                                className="ola-admin-btn-outline ola-admin-category-quick-btn"
+                                                                onClick={() =>
+                                                                    openAssignModal(
+                                                                        category,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <FolderInput
+                                                                    size={14}
+                                                                />
+                                                                <span>
+                                                                    Masukkan
+                                                                    Menu yang
+                                                                    Ada
+                                                                </span>
+                                                            </button>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            className="ola-admin-btn-outline ola-admin-category-quick-btn"
+                                                            onClick={() =>
+                                                                openCreateMenu(
+                                                                    category.id,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Plus size={14} />
+                                                            <span>
+                                                                Buat Menu Baru
+                                                            </span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="ola-admin-category-menu-list">
+                                                    {categoryMenus.map(
+                                                        (menu) => {
+                                                            const isMoving =
+                                                                movingMenuId ===
+                                                                menu.id;
+                                                            return (
+                                                                <div
+                                                                    key={
+                                                                        menu.id
+                                                                    }
+                                                                    className="ola-admin-category-menu-item"
+                                                                >
+                                                                    <div className="ola-admin-category-menu-info">
+                                                                        <button
+                                                                            type="button"
+                                                                            className="ola-admin-thumb ola-admin-thumb-btn ola-admin-thumb-sm"
+                                                                            title="Klik untuk memperbesar gambar"
+                                                                            aria-label={`Lihat gambar besar ${menu.name}`}
+                                                                            onClick={() =>
+                                                                                setPreviewImage(
+                                                                                    {
+                                                                                        src:
+                                                                                            menu.imageUrl ||
+                                                                                            '/images/placeholder-toast.svg',
+                                                                                        name: menu.name,
+                                                                                        categoryLabel:
+                                                                                            menu.categoryName,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <img
+                                                                                src={
+                                                                                    menu.imageUrl ||
+                                                                                    '/images/placeholder-toast.svg'
+                                                                                }
+                                                                                alt={
+                                                                                    menu.name
+                                                                                }
+                                                                                onError={(
+                                                                                    event,
+                                                                                ) => {
+                                                                                    event.currentTarget.onerror =
+                                                                                        null;
+                                                                                    event.currentTarget.src =
+                                                                                        '/images/placeholder-toast.svg';
+                                                                                }}
+                                                                            />
+                                                                            <span
+                                                                                className="ola-admin-thumb-overlay"
+                                                                                aria-hidden="true"
+                                                                            >
+                                                                                <ZoomIn
+                                                                                    size={
+                                                                                        14
+                                                                                    }
+                                                                                />
+                                                                            </span>
+                                                                        </button>
+                                                                        <div className="ola-admin-category-menu-meta">
+                                                                            <strong className="ola-admin-category-menu-name">
+                                                                                {
+                                                                                    menu.name
+                                                                                }
+                                                                            </strong>
+                                                                            <div className="ola-admin-category-menu-sub">
+                                                                                <span>
+                                                                                    {
+                                                                                        menu
+                                                                                            .variants
+                                                                                            .length
+                                                                                    }{' '}
+                                                                                    varian
+                                                                                </span>
+                                                                                <span
+                                                                                    className={`ola-admin-badge ola-admin-category-status ${menu.isActive ? 'is-ok' : 'is-muted'}`}
+                                                                                >
+                                                                                    {menu.isActive
+                                                                                        ? 'Aktif'
+                                                                                        : 'Nonaktif'}
+                                                                                </span>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div className="ola-admin-category-move">
+                                                                        {isMoving && (
+                                                                            <span className="ola-admin-category-moving">
+                                                                                Memindahkan...
+                                                                            </span>
+                                                                        )}
+                                                                        <div className="ola-admin-category-select">
+                                                                            <OlaSelect
+                                                                                ariaLabel={`Pindahkan kategori ${menu.name}`}
+                                                                                value={String(
+                                                                                    menu.categoryId,
+                                                                                )}
+                                                                                disabled={
+                                                                                    isMoving
+                                                                                }
+                                                                                onValueChange={(
+                                                                                    value,
+                                                                                ) => {
+                                                                                    const nextId =
+                                                                                        Number.parseInt(
+                                                                                            value,
+                                                                                            10,
+                                                                                        );
+                                                                                    if (
+                                                                                        !Number.isNaN(
+                                                                                            nextId,
+                                                                                        )
+                                                                                    ) {
+                                                                                        moveMenuToCategory(
+                                                                                            menu,
+                                                                                            nextId,
+                                                                                        );
+                                                                                    }
+                                                                                }}
+                                                                                options={categories.map(
+                                                                                    (
+                                                                                        cat,
+                                                                                    ) => ({
+                                                                                        value: String(
+                                                                                            cat.id,
+                                                                                        ),
+                                                                                        label:
+                                                                                            cat.id ===
+                                                                                            menu.categoryId
+                                                                                                ? `Kategori: ${cat.name}`
+                                                                                                : `Pindah ke ${cat.name}`,
+                                                                                    }),
+                                                                                )}
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        },
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                                <strong>{category.name}</strong>
-                                <span className="ola-admin-badge is-muted">
-                                    {category.menusCount} menu
-                                </span>
-                                <div className="ola-admin-row-actions">
-                                    <button
-                                        type="button"
-                                        className="ola-admin-step-btn"
-                                        aria-label={`Edit kategori ${category.name}`}
-                                        onClick={() =>
-                                            openEditCategory(category)
-                                        }
-                                    >
-                                        <Pencil size={14} />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="ola-admin-btn-ghost-danger"
-                                        aria-label={`Arsipkan kategori ${category.name}`}
-                                        onClick={() =>
-                                            confirmArchive(
-                                                category.name,
-                                                `/admin/categories/${category.id}`,
-                                            )
-                                        }
-                                    >
-                                        <Trash2 size={15} />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </section>
@@ -973,13 +1595,7 @@ export default function AdminStock({
                         </div>
 
                         {!editingMenu && (
-                            <div
-                                style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: '1fr 1fr 1fr',
-                                    gap: 10,
-                                }}
-                            >
+                            <div className="ola-admin-form-grid-3">
                                 <div className="ola-admin-field">
                                     <label htmlFor="init-size">
                                         Ukuran Awal
@@ -1001,34 +1617,37 @@ export default function AdminStock({
                                     <label htmlFor="init-price">
                                         Harga (Rp)
                                     </label>
-                                    <input
+                                    <RupiahInput
                                         id="init-price"
-                                        type="number"
-                                        min={0}
-                                        className="ola-admin-input"
                                         value={menuForm.data.initial_price}
-                                        onChange={(e) =>
+                                        onChange={(nextValue) =>
                                             menuForm.setData(
                                                 'initial_price',
-                                                e.target.value,
+                                                nextValue,
                                             )
                                         }
                                     />
                                 </div>
                                 <div className="ola-admin-field">
                                     <label htmlFor="init-stock">Stok</label>
-                                    <input
+                                    <QuantityStepper
                                         id="init-stock"
-                                        type="number"
                                         min={0}
-                                        className="ola-admin-input"
-                                        value={menuForm.data.initial_stock_qty}
-                                        onChange={(e) =>
+                                        value={
+                                            Number.parseInt(
+                                                menuForm.data.initial_stock_qty,
+                                                10,
+                                            ) || 0
+                                        }
+                                        onChange={(nextValue) =>
                                             menuForm.setData(
                                                 'initial_stock_qty',
-                                                e.target.value,
+                                                String(nextValue),
                                             )
                                         }
+                                        ariaLabel="Stok awal"
+                                        decrementLabel="Kurangi stok awal"
+                                        incrementLabel="Tambah stok awal"
                                     />
                                 </div>
                             </div>
@@ -1064,8 +1683,8 @@ export default function AdminStock({
                             {menuForm.processing
                                 ? 'Menyimpan...'
                                 : editingMenu
-                                  ? 'Simpan Perubahan'
-                                  : 'Tambah Menu'}
+                                    ? 'Simpan Perubahan'
+                                    : 'Tambah Menu'}
                         </button>
                     </form>
                 </DialogContent>
@@ -1105,28 +1724,16 @@ export default function AdminStock({
                                 </p>
                             )}
                         </div>
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: '1fr 1fr',
-                                gap: 12,
-                            }}
-                        >
+                        <div className="ola-admin-form-grid-2">
                             <div className="ola-admin-field">
                                 <label htmlFor="variant-price">
                                     Harga (Rp)
                                 </label>
-                                <input
+                                <RupiahInput
                                     id="variant-price"
-                                    type="number"
-                                    min={0}
-                                    className="ola-admin-input"
                                     value={variantForm.data.price}
-                                    onChange={(e) =>
-                                        variantForm.setData(
-                                            'price',
-                                            e.target.value,
-                                        )
+                                    onChange={(nextValue) =>
+                                        variantForm.setData('price', nextValue)
                                     }
                                     required
                                 />
@@ -1138,19 +1745,24 @@ export default function AdminStock({
                             </div>
                             <div className="ola-admin-field">
                                 <label htmlFor="variant-stock">Stok</label>
-                                <input
+                                <QuantityStepper
                                     id="variant-stock"
-                                    type="number"
                                     min={0}
-                                    className="ola-admin-input"
-                                    value={variantForm.data.stock_qty}
-                                    onChange={(e) =>
+                                    value={
+                                        Number.parseInt(
+                                            variantForm.data.stock_qty,
+                                            10,
+                                        ) || 0
+                                    }
+                                    onChange={(nextValue) =>
                                         variantForm.setData(
                                             'stock_qty',
-                                            e.target.value,
+                                            String(nextValue),
                                         )
                                     }
-                                    required
+                                    ariaLabel="Stok varian"
+                                    decrementLabel="Kurangi stok varian"
+                                    incrementLabel="Tambah stok varian"
                                 />
                                 {variantForm.errors.stock_qty && (
                                     <p className="ola-admin-error">
@@ -1228,14 +1840,11 @@ export default function AdminStock({
                         </div>
                         <div className="ola-admin-field">
                             <label htmlFor="topping-price">Harga (Rp)</label>
-                            <input
+                            <RupiahInput
                                 id="topping-price"
-                                type="number"
-                                min={0}
-                                className="ola-admin-input"
                                 value={toppingForm.data.price}
-                                onChange={(e) =>
-                                    toppingForm.setData('price', e.target.value)
+                                onChange={(nextValue) =>
+                                    toppingForm.setData('price', nextValue)
                                 }
                                 required
                             />
@@ -1346,6 +1955,246 @@ export default function AdminStock({
                     </form>
                 </DialogContent>
             </Dialog>
+            {/* Assign Menus to Category Dialog */}
+            <Dialog
+                open={assignTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setAssignTarget(null);
+                        setSelectedAssignMenuIds([]);
+                    }
+                }}
+            >
+                <DialogContent className="ola-admin-dialog ola-admin-assign-dialog">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Pindahkan Menu ke {assignTarget?.name}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Centang menu dari kategori lain yang ingin
+                            dipindahkan sekaligus ke kategori ini.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {assignTarget &&
+                        (() => {
+                            const candidates = menus.filter(
+                                (menu) => menu.categoryId !== assignTarget.id,
+                            );
+                            const grouped = candidates.reduce<
+                                { categoryName: string; items: MenuItem[] }[]
+                            >((acc, menu) => {
+                                const group = acc.find(
+                                    (g) => g.categoryName === menu.categoryName,
+                                );
+                                if (group) {
+                                    group.items.push(menu);
+                                } else {
+                                    acc.push({
+                                        categoryName: menu.categoryName,
+                                        items: [menu],
+                                    });
+                                }
+                                return acc;
+                            }, []);
+
+                            return (
+                                <form
+                                    onSubmit={submitAssignMenus}
+                                    className="flex flex-col gap-3"
+                                >
+                                    {candidates.length === 0 ? (
+                                        <p className="ola-admin-assign-empty">
+                                            Semua menu aktif sudah berada di
+                                            kategori{' '}
+                                            <strong>{assignTarget.name}</strong>
+                                            .
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <div className="ola-admin-assign-toolbar">
+                                                <span className="ola-admin-assign-count">
+                                                    {selectedAssignMenuIds.length}{' '}
+                                                    dari {candidates.length}{' '}
+                                                    menu dipilih
+                                                </span>
+                                                <div className="ola-admin-assign-toolbar-actions">
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-assign-link"
+                                                        onClick={() =>
+                                                            setSelectedAssignMenuIds(
+                                                                candidates.map(
+                                                                    (m) => m.id,
+                                                                ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Pilih Semua
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="ola-admin-assign-link"
+                                                        disabled={
+                                                            selectedAssignMenuIds.length ===
+                                                            0
+                                                        }
+                                                        onClick={() =>
+                                                            setSelectedAssignMenuIds(
+                                                                [],
+                                                            )
+                                                        }
+                                                    >
+                                                        Bersihkan
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="ola-admin-assign-list">
+                                                {grouped.map((group) => (
+                                                    <div
+                                                        key={group.categoryName}
+                                                        className="ola-admin-assign-group"
+                                                    >
+                                                        <p className="ola-admin-assign-group-title">
+                                                            {group.categoryName}
+                                                        </p>
+                                                        {group.items.map(
+                                                            (menu) => {
+                                                                const checked =
+                                                                    selectedAssignMenuIds.includes(
+                                                                        menu.id,
+                                                                    );
+                                                                return (
+                                                                    <label
+                                                                        key={
+                                                                            menu.id
+                                                                        }
+                                                                        className={`ola-admin-assign-item${checked ? ' is-selected' : ''}`}
+                                                                    >
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={
+                                                                                checked
+                                                                            }
+                                                                            onChange={() =>
+                                                                                toggleAssignMenu(
+                                                                                    menu.id,
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                        <span className="ola-admin-thumb ola-admin-thumb-xs">
+                                                                            <img
+                                                                                src={
+                                                                                    menu.imageUrl ||
+                                                                                    '/images/placeholder-toast.svg'
+                                                                                }
+                                                                                alt=""
+                                                                                onError={(
+                                                                                    event,
+                                                                                ) => {
+                                                                                    event.currentTarget.onerror =
+                                                                                        null;
+                                                                                    event.currentTarget.src =
+                                                                                        '/images/placeholder-toast.svg';
+                                                                                }}
+                                                                            />
+                                                                        </span>
+                                                                        <span className="ola-admin-assign-item-text">
+                                                                            <strong>
+                                                                                {
+                                                                                    menu.name
+                                                                                }
+                                                                            </strong>
+                                                                            <small>
+                                                                                {
+                                                                                    menu
+                                                                                        .variants
+                                                                                        .length
+                                                                                }{' '}
+                                                                                varian
+                                                                            </small>
+                                                                        </span>
+                                                                    </label>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {assignForm.errors.menu_ids && (
+                                        <p className="ola-admin-error">
+                                            {assignForm.errors.menu_ids}
+                                        </p>
+                                    )}
+
+                                    <div className="ola-admin-assign-footer">
+                                        <button
+                                            type="button"
+                                            className="ola-admin-btn-outline"
+                                            disabled={assignForm.processing}
+                                            onClick={() => {
+                                                setAssignTarget(null);
+                                                setSelectedAssignMenuIds([]);
+                                            }}
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            className="ola-admin-btn-primary"
+                                            disabled={
+                                                assignForm.processing ||
+                                                selectedAssignMenuIds.length ===
+                                                    0
+                                            }
+                                        >
+                                            {assignForm.processing
+                                                ? 'Memindahkan...'
+                                                : `Pindahkan (${selectedAssignMenuIds.length})`}
+                                        </button>
+                                    </div>
+                                </form>
+                            );
+                        })()}
+                </DialogContent>
+            </Dialog>
+
+            {/* Image Preview Lightbox */}
+            <Dialog
+                open={previewImage !== null}
+                onOpenChange={(open) => !open && setPreviewImage(null)}
+            >
+                <DialogContent className="ola-admin-dialog ola-admin-lightbox-dialog">
+                    <DialogHeader>
+                        <DialogTitle>{previewImage?.name}</DialogTitle>
+                        <DialogDescription>
+                            {previewImage?.categoryLabel}
+                        </DialogDescription>
+                    </DialogHeader>
+                    {previewImage && (
+                        <div className="ola-admin-lightbox-frame">
+                            <img
+                                src={previewImage.src}
+                                alt={previewImage.name}
+                                className="ola-admin-lightbox-img"
+                                onError={(event) => {
+                                    event.currentTarget.onerror = null;
+                                    event.currentTarget.src =
+                                        '/images/placeholder-toast.svg';
+                                }}
+                            />
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
+            <LiveSyncToast
+                notice={sync.notice}
+                onDismiss={sync.dismissToast}
+            />
         </AdminLayout>
     );
 }

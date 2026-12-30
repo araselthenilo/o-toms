@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { LiveSyncToast } from '@/components/live-sync-toast';
 import { ActionLink } from '@/components/storefront/action-link';
 import {
     CatalogProductCard,
@@ -8,6 +9,7 @@ import {
 } from '@/components/storefront/catalog-product-card';
 import { SectionHeading } from '@/components/storefront/section-heading';
 import { Button } from '@/components/ui/button';
+import { useLiveSync } from '@/hooks/use-live-sync';
 import { StorefrontLayout } from '@/layouts/storefront-layout';
 import '../../../css/ola-shop.css';
 
@@ -21,6 +23,7 @@ export default function Products({
 }: Catalog) {
     const { url } = usePage();
     const [category, setCategory] = useState<string | null>(null);
+    const [openDialogCount, setOpenDialogCount] = useState(0);
     const [page, setPage] = useState(() => {
         const selected = catalogSearch(url).searchParams.get('product');
         return Math.max(
@@ -29,6 +32,28 @@ export default function Products({
                 menus.findIndex(({ id }) => String(id) === selected) / pageSize,
             ),
         );
+    });
+    const handleDialogOpenChange = useCallback((isOpen: boolean) => {
+        setOpenDialogCount((count) => Math.max(0, count + (isOpen ? 1 : -1)));
+    }, []);
+    const liveSignature = menus
+        .map(
+            (menu) =>
+                `${menu.id}:${menu.variants
+                    .map((variant) => `${variant.id}=${variant.available}`)
+                    .join(',')}`,
+        )
+        .join('|');
+    const sync = useLiveSync({
+        only: ['menus', 'toppings'],
+        signature: liveSignature,
+        intervalMs: 20000,
+        enabled: openDialogCount === 0,
+        changeMessage: {
+            title: 'Stok Katalog Diperbarui',
+            description: 'Ketersediaan menu baru saja diperbarui.',
+            sound: 'default',
+        },
     });
     const categories = [...new Set(menus.map((menu) => menu.category))];
     const filtered = menus.filter(
@@ -121,7 +146,9 @@ export default function Products({
                             {filtered.length} menu tersedia
                         </p>
                     </div>
-                    <div className="ola-catalog-board">
+                    <div
+                        className={`ola-catalog-board${sync.justUpdated ? ' ola-sync-updated' : ''}`}
+                    >
                         <div className="ola-board-heading" aria-hidden="true">
                             <span className="ola-board-dots">
                                 <i />
@@ -140,6 +167,9 @@ export default function Products({
                                         canOrder={canOrder}
                                         requiresLogin={requiresLogin}
                                         showCategory
+                                        onDialogOpenChange={
+                                            handleDialogOpenChange
+                                        }
                                     />
                                 ))}
                             </div>
@@ -214,6 +244,10 @@ export default function Products({
                     </ActionLink>
                 </section>
             </main>
+            <LiveSyncToast
+                notice={sync.notice}
+                onDismiss={sync.dismissToast}
+            />
         </StorefrontLayout>
     );
 }

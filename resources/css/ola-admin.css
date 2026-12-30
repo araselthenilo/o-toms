@@ -10,6 +10,7 @@
     --ola-border: #d8bfa4;
     --ola-display-font: 'Anton', 'Arial Narrow', sans-serif;
     --ola-wordmark-font: 'Bricolage Grotesque', 'DM Sans', sans-serif;
+    --ola-header-height: 72px;
 }
 
 .ola-admin {
@@ -41,7 +42,10 @@
     top: 0;
     height: 100vh;
     z-index: 40;
-    transition: width 0.2s ease, transform 0.2s ease;
+    transition:
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ola-admin-sidebar.is-collapsed {
@@ -51,25 +55,72 @@
 }
 
 .ola-admin-brand {
-    padding: 24px 24px 20px;
-    border-bottom: 1.5px solid var(--ola-border);
+    box-sizing: border-box;
+    height: var(--ola-header-height);
+    padding: 0 20px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-bottom: 1.5px solid rgba(216, 191, 164, 0.85);
+}
+
+.ola-admin-brand-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+}
+
+.ola-admin-sidebar-close {
+    display: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-cream);
+    color: var(--ola-brown);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.ola-admin-sidebar-close:hover {
+    background: var(--ola-soft);
+    border-color: var(--ola-brown);
 }
 
 .ola-admin-brand-wordmark {
     display: block;
-    font: 800 30px/1.1 var(--ola-wordmark-font);
+    font: 800 28px/1 var(--ola-wordmark-font);
     letter-spacing: -0.04em;
     color: var(--ola-brown);
+    white-space: nowrap;
 }
 
 .ola-admin-brand-tag {
     display: block;
-    margin-top: 4px;
-    font-size: 11px;
+    margin-top: 3px;
+    font-size: 10.5px;
+    line-height: 1.1;
     font-weight: 700;
-    letter-spacing: 1.4px;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--ola-red);
+    white-space: nowrap;
+}
+
+.ola-admin-brand .ola-admin-brand-tag {
+    margin-top: 0;
 }
 
 .ola-admin-nav {
@@ -79,37 +130,44 @@
     flex-direction: column;
     gap: 6px;
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .ola-admin-nav-link {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: 14px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    border: 1px solid transparent;
     font-size: 14px;
     font-weight: 700;
     color: var(--ola-muted);
     transition:
-        background 0.15s ease,
-        color 0.15s ease;
+        background-color 0.16s ease,
+        border-color 0.16s ease,
+        color 0.16s ease,
+        box-shadow 0.16s ease;
     white-space: nowrap;
 }
 
 .ola-admin-nav-link:hover {
     background: var(--ola-soft);
+    border-color: rgba(216, 191, 164, 0.7);
     color: var(--ola-brown);
 }
 
 .ola-admin-nav-link.is-active {
     background: var(--ola-brown);
+    border-color: var(--ola-brown);
     color: var(--ola-cream);
-    box-shadow: 0 3px 0 var(--ola-border);
+    box-shadow: 0 3px 0 rgba(71, 44, 27, 0.18);
 }
 
 .ola-admin-sidebar-footer {
-    padding: 16px;
-    border-top: 1.5px solid var(--ola-border);
+    padding: 14px 14px 16px;
+    border-top: 1.5px solid rgba(216, 191, 164, 0.85);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -128,14 +186,17 @@
 }
 
 .ola-admin-header {
+    box-sizing: border-box;
     position: sticky;
     top: 0;
     z-index: 30;
-    height: 78px;
+    height: var(--ola-header-height);
     padding: 0 32px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
     background: rgba(255, 242, 225, 0.92);
     backdrop-filter: blur(18px);
     border-bottom: 1.5px solid var(--ola-border);
@@ -144,38 +205,59 @@
 .ola-admin-header-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     min-width: 0;
 }
 
 .ola-admin-menu-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--ola-brown);
-    color: var(--ola-cream);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ola-brown);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
-    border: none;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
 }
 
 .ola-admin-menu-btn:hover {
-    background: var(--ola-stripe);
+    background: var(--ola-soft);
+    border-color: var(--ola-border);
+    color: var(--ola-brown);
+}
+
+.ola-admin-menu-btn:active {
+    background: rgba(216, 191, 164, 0.55);
 }
 
 .ola-admin-breadcrumb {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
     font-size: 13px;
+    line-height: 1;
     font-weight: 700;
     letter-spacing: 1.3px;
     text-transform: uppercase;
     color: var(--ola-muted);
     white-space: nowrap;
+}
+
+.ola-admin-breadcrumb svg {
+    flex-shrink: 0;
+}
+
+.ola-admin-breadcrumb span {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .ola-admin-profile-btn {
@@ -319,6 +401,39 @@
     background: rgba(184, 66, 50, 0.1);
 }
 
+.ola-admin-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ola-brown);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.ola-admin-btn-ghost:hover {
+    background: var(--ola-soft);
+    border-color: var(--ola-border);
+}
+
+.ola-admin-order-receipt-btn {
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 12.5px;
+}
+
 /* KPI Grid */
 .ola-admin-kpis {
     display: grid;
@@ -333,15 +448,20 @@
 }
 
 .ola-admin-order-row {
-    padding: 20px 26px;
+    padding: 18px 24px;
     border-top: 1.5px solid var(--ola-border);
     display: flex;
     flex-direction: column;
     gap: 12px;
+    transition: background-color 0.15s ease;
 }
 
 .ola-admin-order-row:first-child {
     border-top: none;
+}
+
+.ola-admin-order-row:hover {
+    background: rgba(255, 242, 225, 0.38);
 }
 
 .ola-admin-order-top {
@@ -349,31 +469,310 @@
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px 18px;
+}
+
+.ola-admin-order-head-left {
+    flex: 1 1 340px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ola-admin-order-id-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+.ola-admin-order-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-brown);
+    background: var(--ola-cream);
+    border: 1px solid var(--ola-border);
+    border-radius: 8px;
+    padding: 3px 8px 3px 9px;
+    line-height: 1.25;
+}
+
+.ola-admin-order-code-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    cursor: pointer;
+    text-align: left;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.ola-admin-order-code-btn span {
+    min-width: 0;
+}
+
+.ola-admin-order-code-btn svg {
+    flex-shrink: 0;
+    color: var(--ola-muted);
+    transition: color 0.15s ease;
+}
+
+.ola-admin-order-code-btn:hover {
+    background: var(--ola-soft);
+    border-color: var(--ola-brown);
+}
+
+.ola-admin-order-code-btn:hover svg {
+    color: var(--ola-brown);
+}
+
+.ola-admin-order-code-btn.is-expanded {
+    background: var(--ola-soft);
+    border-color: #bfa080;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}
+
+.ola-admin-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-surface);
+    color: var(--ola-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.ola-admin-copy-btn:hover {
+    background: var(--ola-soft);
+    border-color: var(--ola-brown);
+    color: var(--ola-brown);
+}
+
+.ola-admin-copy-btn.is-copied {
+    background: #e6f4ea;
+    border-color: #9ec8a8;
+    color: #216136;
 }
 
 .ola-admin-order-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+}
+
+.ola-admin-order-meta-sep {
+    color: var(--ola-border);
+    font-weight: 700;
+    user-select: none;
+}
+
+.ola-admin-order-customer {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--ola-muted);
+    overflow-wrap: anywhere;
+}
+
+.ola-admin-order-customer strong {
+    color: var(--ola-brown);
+    font-weight: 600;
+}
+
+.ola-admin-order-head-right {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+}
+
+.ola-admin-order-total {
+    font-family: var(--ola-display-font);
+    font-size: 24px;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-brown);
+    white-space: nowrap;
+}
+
+.ola-admin-order-actions {
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.ola-admin-order-action-btn {
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 12.5px;
+    box-shadow: 0 3px 0 var(--ola-border);
+}
+
+.ola-admin-order-cancel-btn {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12.5px;
 }
 
 .ola-admin-order-items {
-    padding: 12px 16px;
+    padding: 12px 15px;
     border-radius: 12px;
     background: var(--ola-cream);
     border: 1px solid var(--ola-border);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0;
     font-size: 13.5px;
 }
 
 .ola-admin-order-item-line {
     display: flex;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
+    padding: 7px 0;
+    border-top: 1px dashed rgba(216, 191, 164, 0.8);
+}
+
+.ola-admin-order-item-line:first-child {
+    padding-top: 0;
+    border-top: none;
+}
+
+.ola-admin-order-item-line:last-of-type {
+    padding-bottom: 0;
+}
+
+.ola-admin-order-item-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.ola-admin-order-item-primary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.3;
+    color: var(--ola-brown);
+}
+
+.ola-admin-order-item-qty {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-brown);
+}
+
+.ola-admin-order-item-name {
+    font-weight: 700;
+    color: var(--ola-brown);
+    overflow-wrap: anywhere;
+}
+
+.ola-admin-size-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border-radius: 6px;
+    border: 1px solid #d5bfa6;
+    background: var(--ola-soft);
+    color: #5a3c26;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.ola-admin-order-item-toppings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 5px;
+    padding-left: 2px;
+}
+
+.ola-admin-order-topping-prefix {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ola-muted);
+    line-height: 1;
+}
+
+.ola-admin-order-topping-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid #e1ccb3;
+    background: rgba(255, 249, 239, 0.9);
+    color: #6b4f3a;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.ola-admin-order-item-price {
+    flex-shrink: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #5a3d29;
+    white-space: nowrap;
+    line-height: 1.35;
+}
+
+.ola-admin-order-note {
+    margin-top: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 6px 10px 10px 6px;
+    border: 1px solid #e7d3ad;
+    border-left: 3px solid #c98f32;
+    background: #fcf4e3;
+    color: #543a1a;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.ola-admin-order-note-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #9c6a1c;
+}
+
+.ola-admin-order-note-text {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ola-admin-order-note-text strong {
+    color: #6e4914;
+    font-weight: 700;
 }
 
 .ola-admin-builder-item {
@@ -506,10 +905,12 @@
 .ola-admin-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     padding: 4px 12px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
+    line-height: 1;
     letter-spacing: 0.8px;
     text-transform: uppercase;
     white-space: nowrap;
@@ -532,6 +933,123 @@
 
 .ola-admin-badge.is-muted {
     background: var(--ola-soft);
+    color: var(--ola-muted);
+}
+
+/* Order Status Badge (Primary Visual Anchor) */
+.ola-admin-status-badge {
+    gap: 5px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.55px;
+    border: 1.5px solid transparent;
+    line-height: 1.25;
+}
+
+.ola-admin-status-badge.is-awaiting {
+    background: var(--ola-gold);
+    border-color: #cca735;
+    color: var(--ola-brown);
+}
+
+.ola-admin-status-badge.is-queued {
+    background: #efe0ce;
+    border-color: #c2a484;
+    color: var(--ola-brown);
+}
+
+.ola-admin-status-badge.is-preparing {
+    background: #fce9db;
+    border-color: #dca67e;
+    color: #8c3f18;
+}
+
+.ola-admin-status-badge.is-ready {
+    background: #e2f2e9;
+    border-color: #8cbda0;
+    color: #1e5a39;
+}
+
+.ola-admin-status-badge.is-delivery {
+    background: #e3f1f5;
+    border-color: #8abac7;
+    color: #1a5263;
+}
+
+.ola-admin-status-badge.is-ok {
+    background: #d8edd4;
+    border-color: #84b67e;
+    color: #1f511d;
+}
+
+.ola-admin-status-badge.is-out {
+    background: var(--ola-red);
+    border-color: #963225;
+    color: #fff;
+}
+
+/* Semantic Order Metadata Pills (low-saturation, harmonious with cream/espresso) */
+.ola-admin-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2.5px 8.5px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.45px;
+    line-height: 1.3;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ola-admin-meta-pill.is-online {
+    background: #ebf3fa;
+    border-color: #bfd4e6;
+    color: #285478;
+}
+
+.ola-admin-meta-pill.is-onsite {
+    background: #fbeee6;
+    border-color: #e7c5b2;
+    color: #8f4421;
+}
+
+.ola-admin-meta-pill.is-qris {
+    background: #f1eefb;
+    border-color: #d2cae9;
+    color: #4f3d85;
+}
+
+.ola-admin-meta-pill.is-cash {
+    background: #eaf5ee;
+    border-color: #bedbc9;
+    color: #235f3c;
+}
+
+.ola-admin-meta-pill.is-pickup {
+    background: #f7efe2;
+    border-color: #dfd0b8;
+    color: #6c4e2a;
+}
+
+.ola-admin-meta-pill.is-delivery {
+    background: #e8f4f5;
+    border-color: #bcd9dc;
+    color: #1f5d66;
+}
+
+.ola-admin-meta-pill.is-dine-in {
+    background: #f3e6d6;
+    border-color: #d7bfa3;
+    color: #543622;
+}
+
+.ola-admin-meta-pill.is-neutral {
+    background: var(--ola-soft);
+    border-color: var(--ola-border);
     color: var(--ola-muted);
 }
 
@@ -566,9 +1084,10 @@
 }
 
 .ola-admin-thumb {
-    width: 60px;
-    height: 60px;
-    border-radius: 14px;
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
     background: var(--ola-soft);
     border: 1.5px solid var(--ola-border);
     display: flex;
@@ -583,6 +1102,75 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
+}
+
+.ola-admin-thumb-btn {
+    padding: 0;
+    cursor: zoom-in;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        transform 0.15s ease;
+}
+
+.ola-admin-thumb-btn:hover,
+.ola-admin-thumb-btn:focus-visible {
+    border-color: var(--ola-brown);
+    box-shadow: 0 2px 8px rgba(71, 44, 27, 0.16);
+}
+
+.ola-admin-thumb-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(71, 44, 27, 0.42);
+    color: var(--ola-cream);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+}
+
+.ola-admin-thumb-btn:hover .ola-admin-thumb-overlay,
+.ola-admin-thumb-btn:focus-visible .ola-admin-thumb-overlay {
+    opacity: 1;
+}
+
+.ola-admin-lightbox-dialog {
+    max-width: min(92vw, 640px) !important;
+    padding: 20px !important;
+}
+
+.ola-admin-lightbox-frame {
+    margin-top: 4px;
+    border-radius: 14px;
+    border: 1.5px solid var(--ola-border);
+    background: var(--ola-cream);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ola-admin-lightbox-img {
+    display: block;
+    width: 100%;
+    max-height: 75vh;
+    object-fit: contain;
+}
+
+.ola-admin-thumb-sm {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+}
+
+.ola-admin-thumb-xs {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
 }
 
 .ola-admin-menu-name {
@@ -605,20 +1193,32 @@
 }
 
 /* Variant table inside menu */
+.ola-admin-add-variant-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    line-height: 1;
+}
+
 .ola-admin-variants {
-    margin-top: 16px;
+    margin-top: 14px;
     border: 1.5px solid var(--ola-border);
     border-radius: 14px;
     background: var(--ola-cream);
     overflow-x: auto;
+    overflow-y: hidden;
 }
 
 .ola-admin-variant-row {
-    display: grid;
-    grid-template-columns: minmax(120px, 1.2fr) minmax(100px, 0.9fr) minmax(190px, 1.3fr) 110px auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
+    justify-content: space-between;
+    gap: 10px 20px;
+    padding: 9px 14px;
     border-top: 1px solid var(--ola-border);
 }
 
@@ -626,46 +1226,159 @@
     border-top: none;
 }
 
-.ola-admin-stock-stepper {
+.ola-admin-variant-lead {
     display: inline-flex;
     align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ola-admin-variant-size {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-surface);
+    color: var(--ola-brown);
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.ola-admin-variant-price {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-brown);
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.ola-admin-variant-controls {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+}
+
+.ola-admin-variant-status {
+    min-width: 84px;
+    height: 26px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.ola-admin-variant-actions {
+    gap: 6px;
+}
+
+.ola-admin-stock-stepper {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     gap: 6px;
 }
 
 .ola-admin-step-btn {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 8px;
     border: 1.5px solid var(--ola-border);
     background: var(--ola-surface);
     color: var(--ola-brown);
     font-weight: 700;
+    line-height: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
 }
 
-.ola-admin-step-btn:hover {
+.ola-admin-step-btn:hover:not(:disabled) {
     background: var(--ola-soft);
 }
 
+.ola-admin-step-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ola-admin-step-save-btn {
+    background: var(--ola-brown);
+    border-color: var(--ola-brown);
+    color: var(--ola-cream);
+}
+
+.ola-admin-step-save-btn:hover:not(:disabled) {
+    background: var(--ola-stripe);
+    border-color: var(--ola-stripe);
+}
+
+.ola-admin-step-cancel-btn {
+    background: var(--ola-surface);
+    border-color: var(--ola-border);
+    color: var(--ola-muted);
+}
+
+.ola-admin-step-cancel-btn:hover:not(:disabled) {
+    background: rgba(184, 66, 50, 0.1);
+    border-color: rgba(184, 66, 50, 0.45);
+    color: var(--ola-red);
+}
+
+.ola-admin-icon-btn.is-danger {
+    color: var(--ola-red);
+}
+
+.ola-admin-icon-btn.is-danger:hover:not(:disabled) {
+    background: rgba(184, 66, 50, 0.1);
+    border-color: rgba(184, 66, 50, 0.45);
+    color: var(--ola-red);
+}
+
 .ola-admin-step-input {
-    width: 60px;
-    height: 30px;
+    width: 58px;
+    height: 32px;
+    padding: 0;
     border-radius: 8px;
     border: 1.5px solid var(--ola-border);
     background: var(--ola-surface);
     color: var(--ola-brown);
     text-align: center;
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     font-size: 13.5px;
+    line-height: 1;
+    box-sizing: border-box;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.ola-admin-step-input::-webkit-outer-spin-button,
+.ola-admin-step-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 
 /* Topping & Category rows */
 .ola-admin-list-row {
     display: grid;
-    grid-template-columns: 52px minmax(160px, 1.8fr) minmax(110px, 1fr) 130px auto;
+    grid-template-columns: 72px minmax(160px, 1.8fr) minmax(110px, 1fr) 130px auto;
     align-items: center;
     gap: 16px;
     padding: 16px 26px;
@@ -676,16 +1389,452 @@
     border-top: none;
 }
 
+/* Expandable Category Accordion & Menu Assignment */
+.ola-admin-category-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 16px 26px 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(184, 66, 50, 0.35);
+    border-left: 3px solid var(--ola-red);
+    background: #fdf1ef;
+    color: #8f2d21;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.ola-admin-category-card {
+    border-top: 1.5px solid var(--ola-border);
+}
+
+.ola-admin-category-card:first-child {
+    border-top: none;
+}
+
+.ola-admin-category-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 26px;
+    transition: background-color 0.15s ease;
+}
+
+.ola-admin-category-row:hover {
+    background: rgba(255, 242, 225, 0.4);
+}
+
+.ola-admin-category-toggle {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--ola-brown);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ola-admin-category-title-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ola-admin-category-name {
+    display: block;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ola-brown);
+    overflow-wrap: anywhere;
+}
+
+.ola-admin-category-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-soft);
+    color: var(--ola-brown);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.ola-admin-category-toggle:hover .ola-admin-category-count-pill,
+.ola-admin-category-count-pill.is-open {
+    background: var(--ola-brown);
+    border-color: var(--ola-brown);
+    color: var(--ola-cream);
+}
+
+.ola-admin-category-actions {
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.ola-admin-icon-btn.is-blocked {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ola-admin-category-warning {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 26px 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #e7d3ad;
+    border-left: 3px solid #c98f32;
+    background: #fcf4e3;
+    color: #6e4914;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.ola-admin-category-warning svg {
+    flex-shrink: 0;
+}
+
+.ola-admin-category-warning span {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ola-admin-category-warning-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #6e4914;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ola-admin-category-warning-close:hover {
+    background: rgba(110, 73, 20, 0.12);
+}
+
+.ola-admin-category-panel {
+    margin: 0 26px 18px;
+    border: 1.5px solid var(--ola-border);
+    border-radius: 14px;
+    background: var(--ola-cream);
+    overflow: hidden;
+}
+
+.ola-admin-category-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ola-border);
+    background: rgba(246, 228, 205, 0.45);
+}
+
+.ola-admin-category-panel-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ola-muted);
+}
+
+.ola-admin-category-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ola-admin-category-quick-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.ola-admin-category-quick-btn.is-primary {
+    box-shadow: 0 2px 0 var(--ola-border);
+}
+
+.ola-admin-category-quick-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ola-admin-category-empty {
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--ola-muted);
+}
+
+.ola-admin-category-empty p {
+    margin: 0;
+}
+
+.ola-admin-category-menu-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.ola-admin-category-menu-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 14px;
+    border-top: 1px dashed rgba(216, 191, 164, 0.85);
+}
+
+.ola-admin-category-menu-item:first-child {
+    border-top: none;
+}
+
+.ola-admin-category-menu-info {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ola-admin-category-menu-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ola-admin-category-menu-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ola-brown);
+    overflow-wrap: anywhere;
+}
+
+.ola-admin-category-menu-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ola-muted);
+}
+
+.ola-admin-category-status {
+    padding: 2px 8px;
+    font-size: 10px;
+}
+
+.ola-admin-category-move {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.ola-admin-category-moving {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ola-muted);
+    white-space: nowrap;
+}
+
+.ola-admin-category-select {
+    width: 220px;
+    max-width: 100%;
+}
+
+.ola-admin-category-select button {
+    min-height: 36px;
+    font-size: 12.5px;
+}
+
+/* Assign Menus Modal */
+.ola-admin-assign-dialog {
+    max-width: min(92vw, 560px) !important;
+}
+
+.ola-admin-assign-empty {
+    margin: 0;
+    padding: 20px 14px;
+    border-radius: 12px;
+    background: var(--ola-cream);
+    border: 1px solid var(--ola-border);
+    color: var(--ola-muted);
+    font-size: 13.5px;
+    text-align: center;
+}
+
+.ola-admin-assign-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+.ola-admin-assign-count {
+    font-weight: 700;
+    color: var(--ola-brown);
+}
+
+.ola-admin-assign-toolbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ola-admin-assign-link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--ola-red);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ola-admin-assign-link:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.ola-admin-assign-link:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.ola-admin-assign-list {
+    max-height: 52vh;
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1.5px solid var(--ola-border);
+    background: var(--ola-cream);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ola-admin-assign-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ola-admin-assign-group-title {
+    margin: 0;
+    padding: 0 4px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--ola-muted);
+}
+
+.ola-admin-assign-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-surface);
+    cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.ola-admin-assign-item:hover {
+    background: var(--ola-soft);
+}
+
+.ola-admin-assign-item.is-selected {
+    background: #f5e5d1;
+    border-color: var(--ola-brown);
+}
+
+.ola-admin-assign-item input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--ola-brown);
+    flex-shrink: 0;
+}
+
+.ola-admin-assign-item-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.ola-admin-assign-item-text strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ola-brown);
+    overflow-wrap: anywhere;
+}
+
+.ola-admin-assign-item-text small {
+    font-size: 11.5px;
+    color: var(--ola-muted);
+}
+
+.ola-admin-assign-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ola-border);
+}
+
 /* Toggle pill */
 .ola-admin-toggle {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    padding: 6px 14px;
+    min-height: 32px;
+    padding: 0 14px;
     border-radius: 999px;
     border: 1.5px solid var(--ola-border);
     font-size: 12px;
     font-weight: 700;
+    line-height: 1;
     cursor: pointer;
     background: var(--ola-surface);
     color: var(--ola-muted);
@@ -712,6 +1861,9 @@
     color: #472c1b !important;
     font-family: 'DM Sans', sans-serif !important;
     z-index: 60 !important;
+    max-height: min(90dvh, 90vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .ola-admin-dialog [data-slot='dialog-title'] {
@@ -772,6 +1924,273 @@
     outline: none;
     border-color: #472c1b;
     box-shadow: 0 0 0 2px rgba(71, 44, 27, 0.14);
+}
+
+/* Remove native browser number spinners in admin & dialogs */
+.ola-admin input[type='number'],
+.ola-admin-dialog input[type='number'] {
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.ola-admin input[type='number']::-webkit-outer-spin-button,
+.ola-admin input[type='number']::-webkit-inner-spin-button,
+.ola-admin-dialog input[type='number']::-webkit-outer-spin-button,
+.ola-admin-dialog input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Rupiah currency input (no stepper, inline Rp prefix + readable preview) */
+.ola-admin-currency-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ola-admin-currency-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.ola-admin-currency-prefix {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ola-muted, #80634c);
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
+}
+
+.ola-admin-currency-input {
+    padding-left: 38px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.ola-admin-currency-preview {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-muted, #80634c);
+    line-height: 1.2;
+}
+
+/* Form quantity / stock stepper */
+.ola-admin-qty-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 42px;
+}
+
+.ola-admin-qty-stepper .ola-admin-step-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+
+.ola-admin-qty-stepper .ola-admin-step-input {
+    flex: 1 1 56px;
+    min-width: 48px;
+    width: 58px;
+    height: 36px;
+    border-radius: 10px;
+    background-color: #ffffff;
+}
+
+.ola-admin-qty-stepper.is-compact {
+    min-height: 34px;
+    gap: 4px;
+}
+
+.ola-admin-qty-stepper.is-compact .ola-admin-step-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+}
+
+.ola-admin-qty-stepper.is-compact .ola-admin-step-input {
+    flex: 0 0 46px;
+    min-width: 46px;
+    width: 46px;
+    height: 32px;
+    border-radius: 8px;
+}
+
+/* Responsive modal form grids */
+.ola-admin-form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.ola-admin-form-grid-3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto;
+    gap: 10px;
+    align-items: start;
+}
+
+.ola-admin-builder-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Range slider styling (defensive, matches espresso/amber palette) */
+.ola-admin input[type='range'],
+.ola-admin-dialog input[type='range'] {
+    width: 100%;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--ola-soft, #f6e4cd);
+    accent-color: var(--ola-brown, #472c1b);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.ola-admin input[type='range']::-webkit-slider-runnable-track,
+.ola-admin-dialog input[type='range']::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: #d8bfa4;
+}
+
+.ola-admin input[type='range']::-webkit-slider-thumb,
+.ola-admin-dialog input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 9999px;
+    background: #472c1b;
+    border: 2px solid #f4d678;
+    box-shadow: 0 2px 4px rgba(71, 44, 27, 0.25);
+    transition: transform 0.15s ease;
+}
+
+.ola-admin input[type='range']::-webkit-slider-thumb:hover,
+.ola-admin-dialog input[type='range']::-webkit-slider-thumb:hover {
+    transform: scale(1.08);
+}
+
+.ola-admin input[type='range']::-moz-range-track,
+.ola-admin-dialog input[type='range']::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: #d8bfa4;
+}
+
+.ola-admin input[type='range']::-moz-range-thumb,
+.ola-admin-dialog input[type='range']::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #472c1b;
+    border: 2px solid #f4d678;
+    box-shadow: 0 2px 4px rgba(71, 44, 27, 0.25);
+}
+
+.ola-admin input[type='range']:focus-visible,
+.ola-admin-dialog input[type='range']:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 4px;
+}
+
+/* Custom warm scrollbars (thin, always discoverable, never hidden) */
+html:has(.ola-admin),
+.ola-admin,
+.ola-admin-nav,
+.ola-admin-table-wrap,
+.ola-admin-variants,
+.ola-admin-assign-list,
+.ola-admin-dialog,
+.ola-admin-chart {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(128, 99, 76, 0.42) rgba(246, 228, 205, 0.45);
+}
+
+html:has(.ola-admin)::-webkit-scrollbar,
+.ola-admin::-webkit-scrollbar,
+.ola-admin-nav::-webkit-scrollbar,
+.ola-admin-table-wrap::-webkit-scrollbar,
+.ola-admin-variants::-webkit-scrollbar,
+.ola-admin-assign-list::-webkit-scrollbar,
+.ola-admin-dialog::-webkit-scrollbar,
+.ola-admin-chart::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+html:has(.ola-admin)::-webkit-scrollbar-track,
+.ola-admin::-webkit-scrollbar-track,
+.ola-admin-nav::-webkit-scrollbar-track,
+.ola-admin-table-wrap::-webkit-scrollbar-track,
+.ola-admin-variants::-webkit-scrollbar-track,
+.ola-admin-assign-list::-webkit-scrollbar-track,
+.ola-admin-dialog::-webkit-scrollbar-track,
+.ola-admin-chart::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 9999px;
+}
+
+html:has(.ola-admin)::-webkit-scrollbar-thumb,
+.ola-admin::-webkit-scrollbar-thumb,
+.ola-admin-nav::-webkit-scrollbar-thumb,
+.ola-admin-table-wrap::-webkit-scrollbar-thumb,
+.ola-admin-variants::-webkit-scrollbar-thumb,
+.ola-admin-assign-list::-webkit-scrollbar-thumb,
+.ola-admin-dialog::-webkit-scrollbar-thumb,
+.ola-admin-chart::-webkit-scrollbar-thumb {
+    background-color: rgba(128, 99, 76, 0.38);
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+}
+
+html:has(.ola-admin)::-webkit-scrollbar-thumb:hover,
+.ola-admin::-webkit-scrollbar-thumb:hover,
+.ola-admin-nav::-webkit-scrollbar-thumb:hover,
+.ola-admin-table-wrap::-webkit-scrollbar-thumb:hover,
+.ola-admin-variants::-webkit-scrollbar-thumb:hover,
+.ola-admin-assign-list::-webkit-scrollbar-thumb:hover,
+.ola-admin-dialog::-webkit-scrollbar-thumb:hover,
+.ola-admin-chart::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(71, 44, 27, 0.62);
+}
+
+html:has(.ola-admin)::-webkit-scrollbar-thumb:active,
+.ola-admin::-webkit-scrollbar-thumb:active,
+.ola-admin-nav::-webkit-scrollbar-thumb:active,
+.ola-admin-table-wrap::-webkit-scrollbar-thumb:active,
+.ola-admin-variants::-webkit-scrollbar-thumb:active,
+.ola-admin-assign-list::-webkit-scrollbar-thumb:active,
+.ola-admin-dialog::-webkit-scrollbar-thumb:active,
+.ola-admin-chart::-webkit-scrollbar-thumb:active {
+    background-color: rgba(71, 44, 27, 0.8);
+}
+
+/* Dark chart container needs slightly lighter warm thumb */
+.ola-admin-chart {
+    scrollbar-color: rgba(244, 214, 120, 0.45) transparent;
+}
+
+.ola-admin-chart::-webkit-scrollbar-thumb {
+    background-color: rgba(244, 214, 120, 0.42);
+}
+
+.ola-admin-chart::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(244, 214, 120, 0.72);
 }
 
 .ola-admin-error {
@@ -848,6 +2267,8 @@
 
 /* Espresso Dark Revenue Highlight Card (Figma 121:2476) */
 .ola-admin-revenue-banner {
+    position: relative;
+    overflow: visible;
     background: var(--ola-brown);
     border: 2px solid var(--ola-brown);
     border-radius: 24px;
@@ -903,46 +2324,218 @@
 }
 
 /* Responsive CSS Bar Chart */
+.ola-admin-chart-shell {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+}
+
 .ola-admin-chart {
     display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    align-items: stretch;
+    gap: 8px;
     height: 196px;
-    padding-top: 24px;
-    border-bottom: 1.5px solid #80634c;
+    padding-top: 20px;
+    padding-bottom: 2px;
+    border-bottom: 1.5px solid rgba(226, 205, 181, 0.35);
     overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ola-admin-chart.is-dense {
+    gap: 4px;
 }
 
 .ola-admin-chart-col {
     flex: 1 1 0;
-    min-width: 24px;
+    min-width: 28px;
     height: 100%;
+    padding: 6px 2px 0;
+    margin: 0;
+    border: 0;
+    border-radius: 10px 10px 0 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 8px;
+    transition: background-color 0.14s ease;
+}
+
+.ola-admin-chart.is-dense .ola-admin-chart-col {
+    min-width: 24px;
+    padding: 6px 1px 0;
+}
+
+.ola-admin-chart-col:hover,
+.ola-admin-chart-col:focus-visible,
+.ola-admin-chart-col.is-active {
+    background: rgba(255, 242, 225, 0.09);
+    outline: none;
+}
+
+.ola-admin-chart-col:focus-visible {
+    box-shadow: inset 0 0 0 1.5px rgba(244, 214, 120, 0.72);
+}
+
+.ola-admin-chart-bar-track {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
 }
 
 .ola-admin-chart-bar {
     width: 100%;
-    max-width: 48px;
-    min-height: 4px;
-    border-radius: 8px 8px 0 0;
-    background: var(--ola-red);
-    transition: height 0.25s ease;
+    max-width: 44px;
+    min-height: 14px;
+    border-radius: 7px 7px 0 0;
+    background: #ebb24d;
+    transition:
+        height 0.22s ease,
+        background-color 0.14s ease,
+        filter 0.14s ease;
 }
 
 .ola-admin-chart-bar.is-peak {
     background: var(--ola-gold);
 }
 
+.ola-admin-chart-bar.is-empty {
+    height: 7px;
+    min-height: 7px;
+    border-radius: 5px 5px 0 0;
+    background: rgba(255, 244, 224, 0.18);
+    border: 1px solid rgba(255, 244, 224, 0.28);
+    border-bottom: none;
+}
+
+.ola-admin-chart-col:hover .ola-admin-chart-bar:not(.is-empty),
+.ola-admin-chart-col:focus-visible .ola-admin-chart-bar:not(.is-empty),
+.ola-admin-chart-col.is-active .ola-admin-chart-bar:not(.is-empty) {
+    filter: brightness(1.07);
+}
+
+.ola-admin-chart-col:hover .ola-admin-chart-bar.is-empty,
+.ola-admin-chart-col:focus-visible .ola-admin-chart-bar.is-empty,
+.ola-admin-chart-col.is-active .ola-admin-chart-bar.is-empty {
+    background: rgba(255, 244, 224, 0.34);
+    border-color: rgba(255, 244, 224, 0.5);
+}
+
 .ola-admin-chart-label {
     font-size: 11px;
     font-weight: 600;
+    line-height: 1;
     color: #e2cdb5;
     padding-bottom: 6px;
     white-space: nowrap;
+}
+
+.ola-admin-chart.is-dense .ola-admin-chart-label {
+    font-size: 10.5px;
+}
+
+.ola-admin-chart-col:hover .ola-admin-chart-label,
+.ola-admin-chart-col:focus-visible .ola-admin-chart-label,
+.ola-admin-chart-col.is-active .ola-admin-chart-label {
+    color: #fff9ef;
+}
+
+@keyframes ola-tooltip-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+.ola-admin-chart-tooltip {
+    position: absolute;
+    bottom: calc(100% - 10px);
+    z-index: 30;
+    min-width: 176px;
+    max-width: 240px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: #fffbf2;
+    color: #2b1a10;
+    border: 1px solid var(--ola-border);
+    box-shadow: 0 10px 26px rgba(27, 15, 8, 0.28);
+    pointer-events: none;
+    animation: ola-tooltip-in 120ms ease both;
+}
+
+.ola-admin-chart-tooltip.is-left {
+    left: 0;
+}
+
+.ola-admin-chart-tooltip.is-center {
+    transform: translateX(-50%);
+}
+
+.ola-admin-chart-tooltip.is-right {
+    right: 0;
+}
+
+.ola-admin-chart-tooltip-date {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #5c402c;
+    line-height: 1.3;
+}
+
+.ola-admin-chart-tooltip-value {
+    margin: 3px 0 2px;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #2b1a10;
+    font-variant-numeric: tabular-nums;
+}
+
+.ola-admin-chart-tooltip-meta {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #7c604a;
+    line-height: 1.3;
+}
+
+.ola-admin-chart-tooltip-arrow {
+    position: absolute;
+    bottom: -5px;
+    width: 10px;
+    height: 10px;
+    background: #fffbf2;
+    border-right: 1px solid var(--ola-border);
+    border-bottom: 1px solid var(--ola-border);
+    transform: rotate(45deg);
+}
+
+.ola-admin-chart-tooltip-arrow.is-left {
+    margin-left: -5px;
+}
+
+.ola-admin-chart-tooltip-arrow.is-center {
+    left: 50%;
+    margin-left: -5px;
+}
+
+.ola-admin-chart-tooltip-arrow.is-right {
+    margin-right: -5px;
 }
 
 /* Dashboard Action Alert Cards (Figma 121:58) */
@@ -982,6 +2575,413 @@
     align-items: end;
     background: var(--ola-cream);
     border-bottom: 1.5px solid var(--ola-border);
+}
+
+/* Custom Lightweight Date Picker (OlaDatePicker) */
+.ola-date-trigger {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    height: 42px;
+    padding: 8px 12px 8px 14px;
+    border-radius: 12px;
+    border: 1.5px solid #a8886c;
+    background-color: #ffffff;
+    color: #472c1b;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: 0 2px 0 rgba(216, 191, 164, 0.7);
+    cursor: pointer;
+    text-align: left;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        color 0.15s ease;
+}
+
+.ola-date-trigger:hover:not(:disabled) {
+    border-color: #472c1b;
+    background-color: #fffdf9;
+}
+
+.ola-date-trigger:focus-visible,
+.ola-date-trigger.is-open {
+    outline: none;
+    border-color: #472c1b;
+    box-shadow: 0 0 0 2.5px rgba(71, 44, 27, 0.16);
+}
+
+.ola-date-trigger.is-placeholder .ola-date-trigger-text {
+    color: #9e826b;
+    font-weight: 500;
+}
+
+.ola-date-trigger-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.ola-date-trigger-icon {
+    flex-shrink: 0;
+    color: #472c1b;
+    opacity: 0.85;
+    transition:
+        color 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.ola-date-trigger:disabled,
+.ola-date-trigger.is-disabled {
+    background-color: #f2e4d2;
+    border: 1.5px solid #e1ccb3;
+    color: #8c7058;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.ola-date-trigger:disabled .ola-date-trigger-icon,
+.ola-date-trigger.is-disabled .ola-date-trigger-icon {
+    color: #a58970;
+    opacity: 0.65;
+}
+
+@keyframes ola-date-pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes ola-date-pop-in-top {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Rendered in document.body via createPortal — explicit colors avoid scoping issues */
+.ola-date-popover {
+    position: fixed;
+    z-index: 120;
+    box-sizing: border-box;
+    padding: 14px;
+    border-radius: 16px;
+    border: 2px solid #472c1b;
+    background-color: #fff9ef;
+    color: #472c1b;
+    box-shadow: 5px 5px 0 rgba(71, 44, 27, 0.22);
+    font-family: 'DM Sans', sans-serif;
+    animation: ola-date-pop-in 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ola-date-popover.is-top {
+    animation-name: ola-date-pop-in-top;
+}
+
+.ola-date-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.ola-date-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1.5px solid #d8bfa4;
+    background-color: #fff2e1;
+    color: #472c1b;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease;
+}
+
+.ola-date-nav-btn:hover {
+    background-color: #f4d678;
+    border-color: #472c1b;
+}
+
+.ola-date-nav-btn:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 1px;
+}
+
+.ola-date-title-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1.5px solid transparent;
+    background-color: transparent;
+    color: #472c1b;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease;
+}
+
+.ola-date-title-btn:hover {
+    background-color: #f6e4cd;
+    border-color: #d8bfa4;
+}
+
+.ola-date-title-btn:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 1px;
+}
+
+.ola-date-title-btn svg {
+    flex-shrink: 0;
+    transition: transform 0.16s ease;
+}
+
+.ola-date-title-btn svg.is-flipped {
+    transform: rotate(180deg);
+}
+
+.ola-date-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    margin-bottom: 6px;
+}
+
+.ola-date-weekdays span {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: #80634c;
+    padding: 2px 0;
+}
+
+.ola-date-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.ola-date-day {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 9px;
+    background-color: transparent;
+    color: #472c1b;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+        background-color 0.12s ease,
+        color 0.12s ease,
+        box-shadow 0.12s ease;
+}
+
+.ola-date-day:hover:not(:disabled):not(.is-selected) {
+    background-color: #f6e4cd;
+}
+
+.ola-date-day:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 1px;
+}
+
+.ola-date-day.is-outside {
+    color: #b59d88;
+    font-weight: 500;
+}
+
+.ola-date-day.is-today:not(.is-selected) {
+    background-color: rgba(244, 214, 120, 0.32);
+    box-shadow: inset 0 0 0 2px #d9a028;
+    color: #472c1b;
+    font-weight: 700;
+}
+
+.ola-date-day.is-selected {
+    background-color: #472c1b;
+    color: #fff2e1;
+    font-weight: 700;
+}
+
+.ola-date-day.is-selected.is-today {
+    box-shadow: 0 0 0 2px #f4d678;
+}
+
+.ola-date-day:disabled {
+    color: #c2ae9b;
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+.ola-date-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px 0 8px;
+}
+
+.ola-date-picker-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 6px;
+    border-radius: 10px;
+    border: 1.5px solid #e6d2bc;
+    background-color: #ffffff;
+    color: #472c1b;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease,
+        color 0.14s ease;
+}
+
+.ola-date-picker-item:hover:not(:disabled):not(.is-selected) {
+    background-color: #f6e4cd;
+    border-color: #a8886c;
+}
+
+.ola-date-picker-item:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 1px;
+}
+
+.ola-date-picker-item.is-today:not(.is-selected) {
+    background-color: rgba(244, 214, 120, 0.32);
+    border-color: #d9a028;
+    font-weight: 700;
+}
+
+.ola-date-picker-item.is-selected {
+    background-color: #472c1b;
+    border-color: #472c1b;
+    color: #fff2e1;
+    font-weight: 700;
+}
+
+.ola-date-picker-item:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.ola-date-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e2cdb5;
+}
+
+.ola-date-footer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease,
+        color 0.14s ease;
+}
+
+.ola-date-footer-btn.is-today-btn {
+    border: 1.5px solid #d9a028;
+    background-color: rgba(244, 214, 120, 0.35);
+    color: #472c1b;
+}
+
+.ola-date-footer-btn.is-today-btn:hover:not(:disabled) {
+    background-color: #f4d678;
+}
+
+.ola-date-footer-btn.is-today-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ola-date-footer-btn.is-close-btn {
+    border: 1.5px solid #d8bfa4;
+    background-color: transparent;
+    color: #80634c;
+}
+
+.ola-date-footer-btn.is-close-btn:hover {
+    background-color: #f6e4cd;
+    border-color: #a8886c;
+    color: #472c1b;
+}
+
+.ola-date-footer-btn:focus-visible {
+    outline: 2px solid #472c1b;
+    outline-offset: 1px;
+}
+
+@media (max-width: 680px) {
+    .ola-admin-filter-grid {
+        padding: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ola-date-popover,
+    .ola-date-popover.is-top {
+        animation: none;
+    }
 }
 
 /* Responsive Data Table */
@@ -1053,6 +3053,403 @@
     gap: 18px;
 }
 
+/* Dashboard Recent Orders & Top-Selling Menus Cards */
+.ola-dash-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+}
+
+.ola-dash-list {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.ola-dash-empty {
+    padding: 32px 24px;
+    color: var(--ola-muted);
+    text-align: center;
+    font-size: 14px;
+}
+
+/* Recent Orders Card */
+.ola-dash-order-row {
+    padding: 13px 20px;
+    border-top: 1px solid var(--ola-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    transition: background-color 0.15s ease;
+}
+
+.ola-dash-order-row:first-child {
+    border-top: none;
+}
+
+.ola-dash-order-row:hover {
+    background: rgba(255, 242, 225, 0.42);
+}
+
+.ola-dash-order-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 10px;
+    min-width: 0;
+}
+
+.ola-dash-order-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ola-dash-order-code {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 5.5px 2px 6.5px;
+    gap: 3px;
+    flex-shrink: 0;
+}
+
+.ola-dash-order-code.is-expanded {
+    flex-shrink: 1;
+}
+
+.ola-dash-channel-pill {
+    padding: 2px 6.5px;
+    font-size: 9.5px;
+    letter-spacing: 0.35px;
+    gap: 3px;
+    flex-shrink: 0;
+}
+
+.ola-dash-status-pill {
+    padding: 2px 7.5px;
+    font-size: 9.5px;
+    letter-spacing: 0.35px;
+    gap: 3.5px;
+    border-width: 1px;
+    flex-shrink: 0;
+}
+
+.ola-dash-order-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+
+.ola-dash-order-total {
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-brown);
+    white-space: nowrap;
+}
+
+.ola-dash-order-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    color: var(--ola-muted);
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.ola-dash-order-chevron:hover {
+    background: var(--ola-soft);
+    color: var(--ola-brown);
+    transform: translateX(1px);
+}
+
+.ola-dash-order-sub {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ola-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ola-dash-order-item {
+    color: var(--ola-brown);
+    font-weight: 600;
+}
+
+.ola-dash-sep {
+    color: var(--ola-border);
+    font-weight: 700;
+    user-select: none;
+}
+
+.ola-dash-order-time {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Top-Selling Menus Card */
+.ola-dash-menu-row {
+    padding: 13px 20px;
+    border-top: 1px solid var(--ola-border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    transition: background-color 0.15s ease;
+}
+
+.ola-dash-menu-row:first-child {
+    border-top: none;
+}
+
+.ola-dash-menu-row:hover {
+    background: rgba(255, 242, 225, 0.35);
+}
+
+.ola-dash-menu-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ola-dash-menu-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ola-dash-rank-badge {
+    min-width: 30px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--ola-soft);
+    border: 1px solid var(--ola-border);
+    color: var(--ola-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.ola-dash-rank-badge.is-top {
+    background: var(--ola-gold);
+    border-color: #d0a835;
+    color: var(--ola-brown);
+}
+
+.ola-dash-menu-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+    background: var(--ola-soft);
+    border: 1px solid var(--ola-border);
+}
+
+.ola-dash-menu-info {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ola-dash-menu-name {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ola-brown);
+    overflow-wrap: anywhere;
+}
+
+.ola-dash-menu-meta {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--ola-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ola-dash-menu-meta-strong {
+    color: #5c3e27;
+    font-weight: 600;
+}
+
+.ola-dash-menu-rev {
+    font-size: 14.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ola-brown);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.ola-dash-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #efe0cc;
+    overflow: hidden;
+}
+
+.ola-dash-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #9d7554 0%, #5c3b24 100%);
+    transition: width 0.3s ease;
+}
+
+.ola-dash-progress-fill.is-top {
+    background: linear-gradient(90deg, #e5ab3c 0%, #472c1b 100%);
+}
+
+.ola-dash-few-note {
+    margin: 10px 20px 14px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    border: 1px dashed var(--ola-border);
+    background: rgba(255, 242, 225, 0.55);
+    color: var(--ola-muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.ola-dash-summary-footer {
+    margin-top: auto;
+    padding: 15px 20px 17px;
+    border-top: 1.5px solid var(--ola-border);
+    background: rgba(246, 228, 205, 0.36);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.ola-dash-summary-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--ola-muted);
+}
+
+.ola-dash-summary-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ola-dash-summary-cell {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--ola-border);
+    background: var(--ola-surface);
+    min-width: 0;
+}
+
+.ola-dash-summary-label {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ola-muted);
+    line-height: 1.25;
+}
+
+.ola-dash-summary-value {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ola-brown);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.ola-dash-summary-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding-top: 2px;
+}
+
+.ola-dash-summary-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ola-brown);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.ola-dash-summary-link:hover {
+    color: var(--ola-red);
+}
+
+@media (max-width: 680px) {
+    .ola-dash-order-row,
+    .ola-dash-menu-row {
+        padding: 13px 16px;
+    }
+
+    .ola-dash-order-top {
+        align-items: flex-start;
+    }
+
+    .ola-dash-few-note {
+        margin-left: 16px;
+        margin-right: 16px;
+    }
+
+    .ola-dash-summary-footer {
+        padding: 14px 16px 16px;
+    }
+
+    .ola-dash-summary-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .ola-dash-menu-main {
+        align-items: flex-start;
+    }
+
+    .ola-dash-menu-rev {
+        font-size: 13.5px;
+    }
+}
+
 @media (max-width: 960px) {
     .ola-admin-revenue-banner,
     .ola-admin-split-grid {
@@ -1070,20 +3467,30 @@
         position: fixed;
         left: 0;
         top: 0;
+        width: min(286px, 84vw);
         transform: translateX(0);
+        box-shadow: 12px 0 36px rgba(45, 25, 13, 0.16);
     }
 
     .ola-admin-sidebar.is-collapsed {
         transform: translateX(-100%);
-        width: 268px;
+        width: min(286px, 84vw);
+        box-shadow: none;
+        pointer-events: none;
+    }
+
+    .ola-admin-sidebar-close {
+        display: inline-flex;
     }
 
     .ola-admin-backdrop {
         display: block;
         position: fixed;
         inset: 0;
-        background: rgba(71, 44, 27, 0.35);
+        background: rgba(71, 44, 27, 0.28);
+        backdrop-filter: blur(2px);
         z-index: 35;
+        animation: ola-admin-backdrop-in 0.2s ease-out;
     }
 
     .ola-admin-content {
@@ -1104,10 +3511,293 @@
     }
 
     .ola-admin-variant-row {
-        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+    }
+
+    .ola-admin-variant-controls {
+        gap: 12px;
     }
 
     .ola-admin-list-row {
-        grid-template-columns: 48px 1fr;
+        grid-template-columns: 72px 1fr;
+    }
+
+    .ola-admin-order-row {
+        padding: 16px 18px;
     }
 }
+
+@media (max-width: 680px) {
+    .ola-admin-thumb {
+        width: 56px;
+        height: 56px;
+        border-radius: 10px;
+    }
+
+    .ola-admin-list-row {
+        grid-template-columns: 56px 1fr;
+        gap: 12px;
+        padding: 14px 16px;
+    }
+
+    .ola-admin-category-row {
+        padding: 12px 16px;
+        flex-wrap: wrap;
+    }
+
+    .ola-admin-category-toggle {
+        gap: 10px;
+    }
+
+    .ola-admin-category-alert,
+    .ola-admin-category-warning {
+        margin-left: 16px;
+        margin-right: 16px;
+    }
+
+    .ola-admin-category-panel {
+        margin: 0 16px 16px;
+    }
+
+    .ola-admin-category-move {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .ola-admin-category-select {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .ola-admin-variant-row {
+        padding: 10px 12px;
+    }
+
+    .ola-admin-variant-controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .ola-admin-stock-stepper {
+        justify-content: flex-start;
+    }
+
+    .ola-admin-order-meta-sep {
+        display: none;
+    }
+
+    .ola-admin-order-customer {
+        flex-basis: 100%;
+    }
+
+    .ola-admin-order-head-right {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(216, 191, 164, 0.75);
+    }
+
+    .ola-admin-order-actions {
+        justify-content: flex-end;
+    }
+
+    .ola-admin-order-items {
+        padding: 10px 12px;
+    }
+
+    .ola-admin-order-item-line {
+        gap: 8px;
+    }
+
+    .ola-admin-form-grid-2,
+    .ola-admin-form-grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .ola-admin-builder-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .ola-admin-builder-row > :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@keyframes ola-admin-backdrop-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Live Sync Toast & Subtle Update Highlight */
+@keyframes ola-sync-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes ola-sync-toast-out {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+    }
+}
+
+@keyframes ola-sync-bell-pulse {
+    0%,
+    100% {
+        transform: scale(1) rotate(0deg);
+        box-shadow: 0 0 0 0 rgba(244, 214, 120, 0.55);
+    }
+    30% {
+        transform: scale(1.06) rotate(-10deg);
+        box-shadow: 0 0 0 6px rgba(244, 214, 120, 0);
+    }
+    60% {
+        transform: scale(1.04) rotate(8deg);
+        box-shadow: 0 0 0 0 rgba(244, 214, 120, 0);
+    }
+}
+
+@keyframes ola-sync-flash {
+    0% {
+        background-color: rgba(244, 214, 120, 0.3);
+        box-shadow: 0 0 0 2px rgba(244, 214, 120, 0.55);
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: 0 0 0 0 rgba(244, 214, 120, 0);
+    }
+}
+
+.ola-sync-toast-wrap {
+    position: fixed;
+    top: 5.25rem;
+    right: 1.25rem;
+    z-index: 9999;
+    pointer-events: none;
+    max-width: min(390px, calc(100vw - 2rem));
+}
+
+.ola-sync-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 2px solid #f4d678;
+    background: #3d2415;
+    color: #fff2e1;
+    font: 500 13.5px/1.35 'DM Sans', sans-serif;
+    box-shadow:
+        0 14px 32px rgba(45, 25, 13, 0.34),
+        4px 4px 0 rgba(71, 44, 27, 0.4);
+    animation: ola-sync-toast-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ola-sync-toast.is-exiting {
+    animation: ola-sync-toast-out 0.2s ease-in forwards;
+}
+
+.ola-sync-toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: #f4d678;
+    color: #3d2415;
+    flex-shrink: 0;
+    animation: ola-sync-bell-pulse 1.1s ease-out 2;
+}
+
+.ola-sync-toast-body {
+    flex: 1;
+    min-width: 0;
+    padding-top: 1px;
+}
+
+.ola-sync-toast-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #fff8ee;
+}
+
+.ola-sync-toast-desc {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #edd8be;
+    overflow-wrap: anywhere;
+}
+
+.ola-sync-toast-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid rgba(255, 242, 225, 0.2);
+    border-radius: 999px;
+    background: rgba(255, 242, 225, 0.1);
+    color: #fff2e1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease;
+}
+
+.ola-sync-toast-close:hover {
+    background: rgba(255, 242, 225, 0.24);
+}
+
+.ola-sync-updated {
+    animation: ola-sync-flash 1.5s ease-out;
+}
+
+@media (max-width: 680px) {
+    .ola-sync-toast-wrap {
+        top: 1rem;
+        right: 1rem;
+        left: 1rem;
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ola-sync-toast,
+    .ola-sync-toast.is-exiting,
+    .ola-sync-toast-icon,
+    .ola-sync-updated,
+    .ola-admin-backdrop {
+        animation: none;
+    }
+
+    .ola-admin-sidebar,
+    .ola-admin-nav-link,
+    .ola-admin-sidebar-close,
+    .ola-admin-menu-btn {
+        transition: none;
+    }
+}
+

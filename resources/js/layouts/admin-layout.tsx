@@ -3,13 +3,14 @@ import {
     ClipboardList,
     LayoutDashboard,
     LogOut,
-    Menu,
     Package,
+    PanelLeftClose,
+    PanelLeftOpen,
     User,
     Wallet,
     X,
 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import '../../css/ola-admin.css';
 
 type AdminSection = 'dashboard' | 'orders' | 'stock' | 'finance' | 'profile';
@@ -56,7 +57,41 @@ export function AdminLayout({
     title: string;
     children: ReactNode;
 }) {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(() => {
+        if (typeof window === 'undefined') return true;
+        return window.innerWidth > 960;
+    });
+    const [isMobile, setIsMobile] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        return window.innerWidth <= 960;
+    });
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const mq = window.matchMedia('(max-width: 960px)');
+        const syncViewport = () => setIsMobile(mq.matches);
+        syncViewport();
+        mq.addEventListener('change', syncViewport);
+        return () => mq.removeEventListener('change', syncViewport);
+    }, []);
+
+    useEffect(() => {
+        if (!isMobile || !sidebarOpen) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setSidebarOpen(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isMobile, sidebarOpen]);
     const { auth } = usePage<{
         auth?: { user?: { name?: string; email?: string } };
     }>().props;
@@ -78,10 +113,24 @@ export function AdminLayout({
                 aria-label="Navigasi admin"
             >
                 <div className="ola-admin-brand">
-                    <Link href="/admin" className="ola-admin-brand-wordmark">
-                        Ola Toast
-                    </Link>
-                    <span className="ola-admin-brand-tag">Admin Panel</span>
+                    <div className="ola-admin-brand-text">
+                        <Link
+                            href="/admin"
+                            className="ola-admin-brand-wordmark"
+                            onClick={() => isMobile && setSidebarOpen(false)}
+                        >
+                            Ola Toast
+                        </Link>
+                        <span className="ola-admin-brand-tag">Admin Panel</span>
+                    </div>
+                    <button
+                        type="button"
+                        className="ola-admin-sidebar-close"
+                        aria-label="Tutup menu navigasi"
+                        onClick={() => setSidebarOpen(false)}
+                    >
+                        <X size={18} strokeWidth={2.2} />
+                    </button>
                 </div>
 
                 <nav className="ola-admin-nav">
@@ -94,6 +143,9 @@ export function AdminLayout({
                                 href={item.href}
                                 className={`ola-admin-nav-link${isActive ? ' is-active' : ''}`}
                                 aria-current={isActive ? 'page' : undefined}
+                                onClick={() =>
+                                    isMobile && setSidebarOpen(false)
+                                }
                             >
                                 <Icon size={18} strokeWidth={2.2} />
                                 <span>{item.label}</span>
@@ -137,10 +189,24 @@ export function AdminLayout({
                         <button
                             type="button"
                             className="ola-admin-menu-btn"
-                            aria-label={sidebarOpen ? 'Tutup menu' : 'Buka menu'}
+                            aria-label={
+                                sidebarOpen
+                                    ? 'Sembunyikan sidebar'
+                                    : 'Tampilkan sidebar'
+                            }
+                            aria-expanded={sidebarOpen}
+                            title={
+                                sidebarOpen
+                                    ? 'Sembunyikan sidebar'
+                                    : 'Tampilkan sidebar'
+                            }
                             onClick={() => setSidebarOpen((open) => !open)}
                         >
-                            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+                            {sidebarOpen ? (
+                                <PanelLeftClose size={19} strokeWidth={2} />
+                            ) : (
+                                <PanelLeftOpen size={19} strokeWidth={2} />
+                            )}
                         </button>
                         <div className="ola-admin-breadcrumb">
                             <ActiveIcon size={18} strokeWidth={2.2} />

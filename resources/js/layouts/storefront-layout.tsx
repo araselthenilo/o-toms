@@ -7,7 +7,7 @@ import {
 } from '@/components/storefront/site-header';
 import { login } from '@/routes';
 import { cart, shop } from '@/routes/otoms';
-import { payments } from '@/routes/otoms/admin';
+import { dashboard as adminDashboard, orders as adminOrders } from '@/routes/otoms/admin';
 import { index as notificationIndex } from '@/routes/otoms/notifications';
 import { index as orderIndex } from '@/routes/otoms/orders';
 import { edit as profile } from '@/routes/profile';
@@ -21,11 +21,15 @@ type Props = {
 
 export function StorefrontLayout({ children, active, cartCount }: Props) {
     const {
-        props: { auth },
+        props: { auth, otoms },
         url,
-    } = usePage<{ auth: { user: { role: string } | null } }>();
+    } = usePage<{
+        auth: { user: { role: string } | null };
+        otoms?: { cartCount?: number };
+    }>();
     const admin = auth.user?.role === 'admin';
-    const ordersHref = admin ? payments.url() : orderIndex.url();
+    const ordersHref = admin ? adminOrders.url() : orderIndex.url();
+    const resolvedCartCount = otoms?.cartCount ?? cartCount ?? 0;
 
     return (
         <div className="ola-toast" lang="id" data-storefront-page={active}>
@@ -37,12 +41,12 @@ export function StorefrontLayout({ children, active, cartCount }: Props) {
                         : login.url({ query: { return_to: url } })
                 }
                 accountLabel={auth.user ? 'Profil' : 'Masuk'}
-                cartHref={admin ? payments.url() : cart.url()}
+                cartHref={admin ? adminOrders.url() : cart.url()}
                 notificationsHref={
-                    admin ? payments.url() : notificationIndex.url()
+                    admin ? adminDashboard.url() : notificationIndex.url()
                 }
                 ordersHref={ordersHref}
-                cartCount={cartCount}
+                cartCount={resolvedCartCount}
             />
             {children}
             <SiteFooter ordersHref={ordersHref} />
@@ -54,5 +58,5 @@ export function useStorefrontShopHref(): string {
     const { auth } = usePage<{ auth: { user: { role: string } | null } }>()
         .props;
 
-    return auth.user?.role === 'admin' ? payments.url() : shop.url();
+    return auth.user?.role === 'admin' ? adminDashboard.url() : shop.url();
 }

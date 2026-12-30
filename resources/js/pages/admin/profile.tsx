@@ -101,6 +101,7 @@ export default function AdminProfile({
                                     <input
                                         id="admin-phone"
                                         type="tel"
+                                        inputMode="tel"
                                         name="phone"
                                         className="ola-admin-input"
                                         defaultValue={auth.user.phone ?? ''}

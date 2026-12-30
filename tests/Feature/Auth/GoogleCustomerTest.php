@@ -31,7 +31,7 @@ class GoogleCustomerTest extends TestCase
     {
         $this->googleProfile('12345678', 'customer.signup@gmail.com');
 
-        $this->get(route('customer.google.callback'))->assertRedirect(route('profile.edit', absolute: false));
+        $this->get(route('customer.google.callback'))->assertRedirect(route('otoms.shop', absolute: false));
 
         $customer = User::query()->where('google_id', '12345678')->sole();
         $this->assertSame('customer.signup@gmail.com', $customer->email);
@@ -57,7 +57,7 @@ class GoogleCustomerTest extends TestCase
         $existing->forceFill(['google_id' => '12345678'])->save();
         $this->googleProfile('12345678', 'updated.customer@gmail.com');
 
-        $this->get(route('customer.google.callback'))->assertRedirect(route('profile.edit', absolute: false));
+        $this->get(route('customer.google.callback'))->assertRedirect(route('otoms.shop', absolute: false));
         $this->assertAuthenticatedAs($existing);
         $this->assertDatabaseCount('users', 1);
         $this->assertSame('original.customer@gmail.com', $existing->refresh()->email);

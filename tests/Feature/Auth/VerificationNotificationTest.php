@@ -41,7 +41,7 @@ class VerificationNotificationTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('verification.send'))
-            ->assertRedirect(route('profile.edit', absolute: false));
+            ->assertRedirect(route('otoms.shop', absolute: false));
 
         Notification::assertNothingSent();
     }

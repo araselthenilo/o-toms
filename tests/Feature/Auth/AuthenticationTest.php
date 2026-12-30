@@ -30,7 +30,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('profile.edit', absolute: false));
+        $response->assertRedirect(route('otoms.shop', absolute: false));
     }
 
     public function test_active_customer_can_sign_in_through_storefront_login(): void
@@ -38,7 +38,7 @@ class AuthenticationTest extends TestCase
         $customer = User::factory()->create();
         $this->get(route('otoms.cart'))->assertRedirect(route('login'));
 
-        $response = $this->post(route('customer.login.store'), [
+        $response = $this->post(route('login.store'), [
             'email' => $customer->email,
             'password' => 'password',
         ]);
@@ -54,7 +54,7 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('login', ['return_to' => $destination]))->assertOk();
 
-        $this->post(route('customer.login.store'), [
+        $this->post(route('login.store'), [
             'email' => $customer->email,
             'password' => 'password',
         ])->assertRedirect($destination);
@@ -65,19 +65,48 @@ class AuthenticationTest extends TestCase
         $customer = User::factory()->create();
         $this->get(route('login', ['return_to' => '//example.com/shop']))->assertOk();
 
-        $this->post(route('customer.login.store'), [
+        $this->post(route('login.store'), [
             'email' => $customer->email,
             'password' => 'password',
-        ])->assertRedirect(route('profile.edit', absolute: false));
+        ])->assertRedirect(route('otoms.shop', absolute: false));
     }
 
-    public function test_staff_and_inactive_customers_cannot_sign_in_through_storefront_login(): void
+    public function test_admin_can_sign_in_through_unified_login_and_guests_use_single_login_page(): void
     {
-        $staff = User::factory()->create(['role' => 'admin']);
-        $inactive = User::factory()->create(['is_active' => false]);
+        $admin = User::factory()->create(['role' => 'admin']);
 
-        foreach ([$staff, $inactive] as $user) {
-            $this->from(route('login'))->post(route('customer.login.store'), [
+        $this->get(route('staff.login'))->assertRedirect(route('login'));
+        $this->get(route('otoms.admin.payments'))->assertRedirect(route('login'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($admin);
+        $response->assertRedirect(route('otoms.admin.payments'));
+    }
+
+    public function test_admin_signing_in_directly_at_login_is_redirected_to_admin_dashboard(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->from(route('login'))->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($admin);
+        $response->assertRedirect(route('otoms.admin.dashboard', absolute: false));
+    }
+
+    public function test_inactive_users_cannot_sign_in_and_active_sessions_are_terminated(): void
+    {
+        $inactiveCustomer = User::factory()->create(['is_active' => false]);
+        $inactiveAdmin = User::factory()->create(['role' => 'admin', 'is_active' => false]);
+
+        foreach ([$inactiveCustomer, $inactiveAdmin] as $user) {
+            $this->from(route('login'))->post(route('login.store'), [
                 'email' => $user->email,
                 'password' => 'password',
             ])->assertRedirect(route('login'))->assertSessionHasErrors('email');
@@ -85,25 +114,21 @@ class AuthenticationTest extends TestCase
             $this->assertGuest();
         }
 
-        $this->get(route('otoms.admin.payments'))->assertRedirect(route('staff.login'));
-        $this->get(route('staff.login'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('auth/login'));
+        foreach ([route('dashboard'), route('profile.edit'), route('otoms.cart')] as $protectedUrl) {
+            $this->actingAs($inactiveCustomer)
+                ->get($protectedUrl)
+                ->assertRedirect(route('login'))
+                ->assertSessionHasErrors('email');
 
-        $response = $this->post(route('login.store'), ['email' => $staff->email, 'password' => 'password']);
-        $this->assertAuthenticatedAs($staff);
-        $response->assertRedirect(route('otoms.admin.payments'));
-    }
+            $this->assertGuest();
+        }
 
-    public function test_admin_signing_in_directly_at_staff_login_is_redirected_to_admin_dashboard(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($inactiveAdmin)
+            ->get(route('otoms.admin.dashboard'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
 
-        $response = $this->from(route('staff.login'))->post(route('login.store'), [
-            'email' => $admin->email,
-            'password' => 'password',
-        ]);
-
-        $this->assertAuthenticatedAs($admin);
-        $response->assertRedirect(route('otoms.admin.dashboard', absolute: false));
+        $this->assertGuest();
     }
 
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()

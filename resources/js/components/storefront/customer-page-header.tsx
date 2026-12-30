@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { home } from '@/routes';
+import { cart } from '@/routes/otoms';
 import { edit as profile } from '@/routes/profile';
 
 export function CustomerPageHeader({
@@ -13,6 +14,9 @@ export function CustomerPageHeader({
     name: string;
     onProfile?: boolean;
 }) {
+    const { otoms } = usePage<{ otoms?: { cartCount?: number } }>().props;
+    const cartCount = otoms?.cartCount ?? 0;
+
     const identity = (
         <>
             <div>
@@ -35,17 +39,33 @@ export function CustomerPageHeader({
                         <strong>{title}</strong>
                     </div>
                 </div>
-                {onProfile ? (
-                    <div className="ola-cart-account">{identity}</div>
-                ) : (
+                <div className="ola-cart-header-actions">
                     <Link
-                        href={profile.url()}
-                        className="ola-cart-account"
-                        aria-label="Profil pelanggan"
+                        href={cart.url()}
+                        className="ola-icon-button ola-cart-header-icon"
+                        aria-label={
+                            cartCount > 0
+                                ? `Keranjang, ${cartCount} item`
+                                : 'Keranjang'
+                        }
                     >
-                        {identity}
+                        <img src="/ola-toast/cart.svg" alt="" />
+                        {cartCount > 0 && (
+                            <span className="ola-cart-badge">{cartCount}</span>
+                        )}
                     </Link>
-                )}
+                    {onProfile ? (
+                        <div className="ola-cart-account">{identity}</div>
+                    ) : (
+                        <Link
+                            href={profile.url()}
+                            className="ola-cart-account"
+                            aria-label="Profil pelanggan"
+                        >
+                            {identity}
+                        </Link>
+                    )}
+                </div>
             </div>
         </header>
     );

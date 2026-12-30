@@ -182,6 +182,7 @@ export default function Profile({
                                         id="profile-phone"
                                         name="phone"
                                         type="tel"
+                                        inputMode="tel"
                                         autoComplete="tel"
                                         maxLength={32}
                                         defaultValue={user.phone ?? ''}

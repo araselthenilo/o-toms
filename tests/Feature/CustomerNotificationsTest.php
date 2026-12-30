@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Actions\Otoms\CheckoutCart;
 use App\Actions\Otoms\ConfirmQrisPayment;
+use App\Actions\Otoms\CreateOnSiteOrder;
 use App\Actions\Otoms\ManageCart;
 use App\Models\CustomerNotification;
 use App\Models\MenuVariant;
@@ -74,6 +75,29 @@ class CustomerNotificationsTest extends TestCase
         $this->post(route('otoms.notifications.read', $notification), ['open' => true])->assertNotFound();
         $this->post(route('otoms.notifications.read-all'))->assertRedirect();
         $this->assertNull($notification->refresh()->read_at);
+    }
+
+    public function test_on_site_orders_do_not_create_customer_notifications_and_walk_in_account_is_inactive(): void
+    {
+        $this->seed(OtomsDemoSeeder::class);
+        $admin = User::query()->where('role', 'admin')->sole();
+        $variant = MenuVariant::query()->firstOrFail();
+
+        app(CreateOnSiteOrder::class)->handle($admin, [
+            'idempotency_key' => (string) Str::uuid(),
+            'fulfillment_type' => 'dine_in',
+            'payment_method' => 'cash',
+            'mark_as_paid' => true,
+            'customer_name' => 'Walk-in Test',
+            'items' => [
+                ['variant_id' => $variant->id, 'quantity' => 1],
+            ],
+        ]);
+
+        $walkIn = User::query()->where('username', 'walk-in-customer')->sole();
+        $this->assertSame('customer', $walkIn->role);
+        $this->assertFalse($walkIn->is_active);
+        $this->assertDatabaseCount('customer_notifications', 0);
     }
 
     private function placeOrder(User $customer): Order

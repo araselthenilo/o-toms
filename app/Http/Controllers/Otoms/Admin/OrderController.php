@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Otoms\Admin;
 
+use App\Actions\Otoms\BuildFinanceReport;
 use App\Actions\Otoms\ConfirmQrisPayment;
 use App\Actions\Otoms\CreateOnSiteOrder;
 use App\Actions\Otoms\TransitionOrderStatus;
@@ -15,6 +16,7 @@ use App\Models\Menu;
 use App\Models\MenuVariant;
 use App\Models\Order;
 use App\Models\Topping;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -229,6 +231,27 @@ class OrderController extends Controller
             'status',
             'Pesanan #'.$order->order_number.' dibatalkan.',
         );
+    }
+
+    public function receipt(Request $request, Order $order): View
+    {
+        $order->load([
+            'customer',
+            'items' => fn ($q) => $q->orderBy('id'),
+            'items.variant' => fn ($q) => $q->withTrashed()->with(['menu' => fn ($m) => $m->withTrashed()]),
+            'items.toppings',
+        ]);
+
+        Log::info('order.audit', [
+            'action' => 'view_receipt',
+            'order_number' => $order->order_number,
+            'user_id' => $request->user()?->id,
+        ]);
+
+        return view('otoms.print.order-receipt', [
+            'order' => $order,
+            'printedAt' => now()->setTimezone(BuildFinanceReport::BUSINESS_TZ),
+        ]);
     }
 
     public function transitionStatus(

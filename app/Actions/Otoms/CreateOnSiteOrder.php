@@ -171,15 +171,23 @@ class CreateOnSiteOrder
 
     private function walkInCustomer(): User
     {
-        return User::query()->firstOrCreate(
-            ['username' => 'walk-in-customer'],
-            [
+        $walkIn = User::query()->firstOrNew(['username' => 'walk-in-customer']);
+
+        if (! $walkIn->exists) {
+            $walkIn->forceFill([
                 'name' => 'Pelanggan Kasir (Walk-in)',
                 'email' => 'walkin@otoms.local',
                 'password' => Hash::make(Str::random(32)),
                 'role' => 'customer',
-                'is_active' => true,
-            ],
-        );
+                'is_active' => false,
+            ])->save();
+        } elseif ($walkIn->is_active || $walkIn->role !== 'customer') {
+            $walkIn->forceFill([
+                'role' => 'customer',
+                'is_active' => false,
+            ])->save();
+        }
+
+        return $walkIn;
     }
 }
